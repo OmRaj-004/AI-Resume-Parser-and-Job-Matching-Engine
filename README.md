@@ -118,11 +118,11 @@ what to do next
 | Layer | Technology |
 |---|---|
 | Frontend | HTML5, CSS3, Vanilla JavaScript (ES2020, no framework, no bundler) |
-| Backend | Python 3.12, FastAPI, Uvicorn |
+| Backend | Python 3.10+ (verified on 3.14), FastAPI, Uvicorn |
 | NLP | spaCy (`en_core_web_sm`), Sentence Transformers (`all-MiniLM-L6-v2`) |
 | Documents | pypdf, pdfminer.six, python-docx |
-| Database | SQLAlchemy 2.0 + SQLite (PostgreSQL-ready) |
-| Tests | pytest (46 tests) |
+| Database | SQLAlchemy 2.x + PostgreSQL / SQLite |
+| Tests | pytest (217 tests) |
 | Container | Docker, Docker Compose |
 
 ---
@@ -410,6 +410,7 @@ same document pair.
 │   │   ├── insights.css
 │   │   └── admin.css
 │   └── js/
+│       ├── ui.js           # Shared escaping, score tiering, modal & confirm dialog
 │       ├── api.js          # fetch wrapper, error handling, toasts
 │       ├── resumeUpload.js # Drag & drop, validation
 │       ├── jobForm.js      # Form state and payload building
@@ -590,7 +591,7 @@ curl -X POST http://localhost:8000/api/match/batch \
 
 ## Configuration
 
-All settings are environment variables with sensible defaults.
+All settings are environment variables with sensible defaults. You can also place them in a `.env` file in the project root (loaded automatically with `override=False`).
 
 | Variable | Default | Description |
 |---|---|---|
@@ -632,7 +633,12 @@ WEIGHT_CERTIFICATIONS = 0.10
 
 ```bash
 pip install psycopg2-binary
-export ARM_DATABASE_URL="postgresql://user:pass@localhost:5432/resumes"
+```
+
+Create a `.env` file in the project root (or export the variable):
+
+```env
+ARM_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/resume_matcher
 ```
 
 Tables are created automatically on first run.
