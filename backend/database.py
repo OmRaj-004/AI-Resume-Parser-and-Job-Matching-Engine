@@ -52,6 +52,7 @@ if config.DATABASE_URL.startswith("sqlite"):
 engine = create_engine(
     config.DATABASE_URL,
     connect_args=_connect_args,
+    pool_pre_ping=not config.DATABASE_URL.startswith("sqlite"),
     echo=False,
     future=True,
 )
