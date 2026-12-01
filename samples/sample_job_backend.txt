@@ -1,0 +1,36 @@
+JOB TITLE: Senior Backend Engineer
+COMPANY: Nova Systems
+
+ABOUT THE ROLE
+Nova Systems is building the payments infrastructure layer for mid-market
+retailers. You will own critical backend services that process millions of
+transactions per day.
+
+RESPONSIBILITIES
+- Design, build and operate backend services in Python and FastAPI
+- Deploy containerized workloads on Kubernetes across AWS
+- Own PostgreSQL schema design and query performance
+- Build event-driven systems with Kafka
+- Mentor two to three junior engineers and raise the team's engineering bar
+- Participate in code review and incident response
+
+REQUIREMENTS
+- 5+ years of professional software engineering experience
+- Strong Python and FastAPI skills
+- Production experience with PostgreSQL and Docker
+- Hands-on Kubernetes and AWS experience
+- Bachelor's degree in Computer Science or equivalent
+- Clear written communication in a distributed team
+
+PREFERRED
+- Terraform infrastructure as code
+- Redis or other caching layers
+- GraphQL
+- Kafka or event-streaming platforms
+- Experience with microservices architecture
+
+WHAT WE OFFER
+- Competitive salary and equity
+- Fully remote with a flexible schedule
+- Annual learning budget
+- 25 days paid time off

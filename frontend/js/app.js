@@ -1,0 +1,81 @@
+/**
+ * app.js - application bootstrap.
+ *
+ * Wires up tab navigation, checks backend health on load and triggers the
+ * initial data fetches. Each feature module owns its own DOM from here on.
+ */
+
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------- tabs */
+
+  function initTabs() {
+    const tabs = document.querySelectorAll('.tab');
+
+    tabs.forEach((tab) => {
+      // switchTab owns the lazy-load for the target tab.
+      tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+
+    // Keyboard navigation across the tab list.
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const offset = event.key === 'ArrowRight' ? 1 : -1;
+        const next = tabs[(index + offset + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+  }
+
+  /* ----------------------------------------------------------- health */
+
+  async function checkHealth() {
+    const dot = document.getElementById('healthDot');
+    const text = document.getElementById('healthText');
+    if (!dot || !text) return;
+
+    try {
+      const health = await API.health();
+      const ok = health.status === 'ok';
+      dot.className = `status-dot ${ok ? 'ok' : 'error'}`;
+      text.textContent = ok
+        ? `Backend online · v${health.version}`
+        : `Backend degraded · v${health.version}`;
+    } catch (error) {
+      dot.className = 'status-dot error';
+      text.textContent = 'Backend offline';
+      // Only warn once, on first load, so the UI stays usable.
+      console.warn('Health check failed:', error.message);
+    }
+  }
+
+  /* ------------------------------------------------------------- init */
+
+  function init() {
+    initTabs();
+    ResumeUpload.init();
+    JobForm.init();
+    Matching.init();
+    Dashboard.init();
+    Analytics.init();
+    Insights.init();
+
+    checkHealth();
+
+    // Load the existing job list so the dashboard has something to show.
+    Dashboard.loadJobs();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // Expose a tiny console helper for debugging.
+  window.ARM = { api: API, dashboard: Dashboard, matching: Matching };
+})();

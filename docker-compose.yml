@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    container_name: resume-matcher-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Persist the SQLite database on a named volume.
+      ARM_DATA_DIR: /app/backend/data
+      ARM_LAZY_LOADING: "1"
+      ARM_CORS_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000"
+    volumes:
+      - resume-data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  resume-data:

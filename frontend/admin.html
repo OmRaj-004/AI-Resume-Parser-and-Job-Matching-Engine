@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — AI Resume Parser</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128274;</text></svg>" />
+</head>
+<body class="admin-body">
+
+  <!-- ================================================================
+       LOGIN
+       ================================================================ -->
+  <div id="loginView" class="login-shell">
+    <form id="loginForm" class="login-card" autocomplete="on" novalidate>
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p>Restricted area — authorised personnel only</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="adminId">Admin ID</label>
+        <input
+          type="text" id="adminId" name="username" autocomplete="username"
+          placeholder="admin" required autofocus />
+      </div>
+
+      <div class="field">
+        <label for="adminPassword">Password</label>
+        <div class="password-wrap">
+          <input
+            type="password" id="adminPassword" name="current-password"
+            autocomplete="current-password" placeholder="••••••••" required />
+          <button type="button" id="togglePassword" class="password-toggle"
+                  aria-label="Show password" title="Show password">Show</button>
+        </div>
+      </div>
+
+      <p id="loginError" class="login-error hidden" role="alert"></p>
+
+      <button type="submit" id="loginBtn" class="btn btn-primary btn-block">
+        <span class="btn-label">Sign in</span>
+      </button>
+
+      <p class="login-hint">
+        <a href="/">&larr; Back to the application</a>
+      </p>
+    </form>
+  </div>
+
+  <!-- ================================================================
+       DASHBOARD
+       ================================================================ -->
+  <div id="dashView" class="hidden">
+
+    <header class="app-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AD</span>
+          <div>
+            <h1>Admin Dashboard</h1>
+            <p>All candidates across every job, in one place</p>
+          </div>
+        </div>
+
+        <div class="header-status">
+          <span class="admin-chip" title="Signed in administrator">
+            Signed in as <strong id="adminWho">—</strong>
+          </span>
+          <button id="refreshBtn" class="btn btn-ghost" title="Reload data">
+            Refresh
+          </button>
+          <button id="logoutBtn" class="btn btn-secondary">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+
+      <!-- Overview -->
+      <div class="grid-4" id="metricCards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Score distribution</h3>
+          <p class="card-subtitle">How the whole talent pool is distributed.</p>
+          <div id="scoreHistogram" class="histogram"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Pipeline</h3>
+          <p class="card-subtitle">Where candidates sit in the hiring process.</p>
+          <div id="pipelineChart" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Top skills in the pool</h3>
+          <div id="topSkills" class="bar-list"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">
+            Most frequently missing skills
+            <span class="hint-inline" title="Requirements candidates repeatedly failed to evidence — the biggest screening gaps.">?</span>
+          </h3>
+          <p class="card-subtitle">
+            Requirements candidates repeatedly failed to evidence — the biggest screening gaps.
+          </p>
+          <div id="topGaps" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Per-job summary</h3>
+          <div id="jobRollup" class="job-list"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Recent activity</h3>
+          <div id="recentMatches" class="insight-list"></div>
+        </div>
+      </div>
+
+      <!-- Candidate monitor -->
+      <div class="card">
+        <div class="card-head-row">
+          <h2 class="card-title">All candidates</h2>
+          <div class="view-toggle">
+            <button class="view-btn active" data-view="table">Table</button>
+            <button class="view-btn" data-view="cards">Cards</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="fSearch">Search</label>
+            <input type="text" id="fSearch" placeholder="Name, email or job title" />
+          </div>
+          <div class="field">
+            <label for="fJob">Job</label>
+            <select id="fJob"><option value="">All jobs</option></select>
+          </div>
+          <div class="field">
+            <label for="fStage">Stage</label>
+            <select id="fStage">
+              <option value="">All stages</option>
+              <option value="applied">Applied</option>
+              <option value="under_review">Under Review</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSkill">Must have skill</label>
+            <input type="text" id="fSkill" list="adminSkillList" placeholder="e.g. python" />
+            <datalist id="adminSkillList"></datalist>
+          </div>
+          <div class="field">
+            <label for="fMinScore">Min. score</label>
+            <input type="number" id="fMinScore" min="0" max="100" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="fSort">Sort by</label>
+            <select id="fSort">
+              <option value="score">Score (high to low)</option>
+              <option value="score_asc">Score (low to high)</option>
+              <option value="recent">Most recent</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="experience">Experience</option>
+              <option value="stage">Stage</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pager">
+          <button id="prevPage" class="btn btn-ghost" disabled>&larr; Previous</button>
+          <span id="pageInfo" class="page-info">—</span>
+          <button id="nextPage" class="btn btn-ghost" disabled>Next &rarr;</button>
+        </div>
+
+        <div id="candEmpty" class="empty-state hidden">
+          <p>No candidates match these filters.</p>
+        </div>
+
+        <div id="candTableWrap" class="table-scroll">
+          <table class="data-table" id="candTable">
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>Job</th>
+                <th>Score</th>
+                <th>Skills</th>
+                <th>Missing</th>
+                <th>Exp.</th>
+                <th>Stage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="candCards" class="candidate-cards hidden"></div>
+      </div>
+
+      <!-- Audit log -->
+      <div class="card">
+        <h3 class="card-title">Administrative audit log</h3>
+        <p class="card-subtitle">Every sign-in and action taken in this dashboard.</p>
+        <div class="table-scroll">
+          <table class="data-table" id="auditTable">
+            <thead>
+              <tr>
+                <th>When</th><th>Admin</th><th>Action</th>
+                <th>Target</th><th>Detail</th><th>IP</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+
+    <footer class="app-footer">
+      <div class="container">
+        <p>Protected area · Sessions expire automatically · All actions are audited</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Detail modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle" class="modal-title">&mdash;</h2>
+        <button class="btn-icon" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <div id="modalContent" class="modal-content"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

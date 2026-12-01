@@ -1,0 +1,44 @@
+# ==========================================================================
+# AI Resume Parser & Job Matching Engine - Python dependencies
+# ==========================================================================
+#
+# Install:
+#   pip install -r requirements.txt
+#   python -m spacy download en_core_web_sm
+#
+# Optional but recommended for semantic similarity:
+#   pip install sentence-transformers        (pulls in torch, ~2 GB)
+#
+# The application is fully functional without the optional models: the
+# matching engine falls back to a built-in TF-IDF similarity and regex-based
+# extraction. Check /api/health to see which backends are active.
+
+# --- Web framework ---------------------------------------------------------
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pydantic==2.10.4
+
+# --- Database --------------------------------------------------------------
+SQLAlchemy==2.0.36
+
+# PostgreSQL (used when ARM_DATABASE_URL is set to a postgres:// URL)
+psycopg2-binary==2.9.10
+
+# --- Document parsing ------------------------------------------------------
+pypdf==5.1.0
+pdfminer.six==20241230
+python-docx==1.1.2
+
+# --- NLP -------------------------------------------------------------------
+spacy==3.8.3
+
+# Semantic similarity (optional - see note above)
+sentence-transformers==3.3.1
+
+# --- Testing ---------------------------------------------------------------
+pytest==8.3.4
+httpx==0.28.1
+
+# Note: after installing spacy, download the model separately:
+#   python -m spacy download en_core_web_sm

@@ -1,0 +1,31 @@
+JORDAN PATEL
+jordan.patel@email.com | (206) 555-0184 | Seattle, WA
+https://github.com/jordanpatel | https://linkedin.com/in/jordanpatel
+
+PROFESSIONAL SUMMARY
+Full-stack engineer with 4 years of experience shipping React front ends and
+Node.js APIs for SaaS products. Strong focus on accessibility and performance.
+
+TECHNICAL SKILLS
+JavaScript, TypeScript, React, Next.js, Node.js, Express, PostgreSQL, MongoDB,
+Docker, AWS, Git, Jest, Cypress, HTML, CSS, Tailwind CSS
+
+WORK EXPERIENCE
+
+Full Stack Engineer, Stripe | Feb 2023 - Present
+- Built customer onboarding flows in React and TypeScript, lifting conversion 18%.
+- Designed Express APIs serving 12k requests per second on AWS.
+- Introduced Jest and Cypress test coverage, raising it from 22% to 84%.
+
+Frontend Engineer, Shopify | Aug 2021 - Jan 2023
+- Rebuilt the merchant dashboard in React, cutting load time from 4.1s to 1.3s.
+- Implemented responsive Tailwind CSS design system across 40 pages.
+- Partnered with backend teams on REST API contracts and caching.
+
+EDUCATION
+Bachelor of Science in Computer Science
+University of Washington, 2021
+
+CERTIFICATIONS
+AWS Certified Cloud Practitioner
+Meta Front-End Developer Certificate

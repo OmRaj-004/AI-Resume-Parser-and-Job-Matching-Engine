@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Parser &amp; Job Matching Engine</title>
+  <meta name="description" content="Explainable AI resume screening and job matching." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/insights.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128196;</text></svg>" />
+</head>
+<body>
+
+  <!-- ================= Header ================= -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <div>
+          <h1>Resume Parser &amp; Job Matching Engine</h1>
+          <p>Explainable compatibility scoring &middot; local NLP &middot; no cloud APIs</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <a href="/admin" class="btn btn-ghost" title="Administrator dashboard">Admin</a>
+        <span id="healthDot" class="status-dot" title="Backend status"></span>
+        <span id="healthText">Connecting&hellip;</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Tabs ================= -->
+  <nav class="tabs container" role="tablist">
+    <button class="tab active" data-tab="analyze" role="tab" aria-selected="true">Analyze Resume</button>
+    <button class="tab" data-tab="insights" role="tab" aria-selected="false">AI Insights</button>
+    <button class="tab" data-tab="candidates" role="tab" aria-selected="false">Candidate Dashboard</button>
+    <button class="tab" data-tab="jobs" role="tab" aria-selected="false">Jobs</button>
+    <button class="tab" data-tab="analytics" role="tab" aria-selected="false">Analytics</button>
+  </nav>
+
+  <main class="container main-content">
+
+    <!-- ================================================================
+         TAB 1 - ANALYZE
+         ================================================================ -->
+    <section id="tab-analyze" class="tab-panel active" role="tabpanel">
+
+      <div class="grid-2">
+
+        <!-- ---------- Resume upload ---------- -->
+        <div class="card">
+          <h2 class="card-title">
+            <span class="step">1</span> Upload Resume
+          </h2>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button"
+               aria-label="Choose a resume file or drag it here">
+            <div class="dropzone-inner">
+              <span class="dropzone-icon" aria-hidden="true">&#128196;</span>
+              <p class="dropzone-title">Drop a resume here</p>
+              <p class="dropzone-hint">or <span class="link">browse files</span></p>
+              <p class="dropzone-formats">PDF &middot; DOCX &middot; TXT &mdash; max 10&nbsp;MB</p>
+            </div>
+            <input type="file" id="resumeInput" accept=".pdf,.docx,.txt" hidden />
+          </div>
+
+          <div id="fileInfo" class="file-info hidden">
+            <div class="file-info-row">
+              <span class="file-name" id="fileName"></span>
+              <button type="button" id="clearFile" class="btn-icon" title="Remove file">&times;</button>
+            </div>
+            <span class="file-meta" id="fileMeta"></span>
+          </div>
+
+          <div class="field">
+            <label for="candidateName">Candidate name <span class="muted">(optional)</span></label>
+            <input type="text" id="candidateName" placeholder="Leave blank to auto-detect" />
+          </div>
+        </div>
+
+        <!-- ---------- Job description ---------- -->
+        <div class="card">
+          <h2 class="card-title">
+            <span class="step">2</span> Job Description
+          </h2>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="jobTitle">Job title</label>
+              <input type="text" id="jobTitle" placeholder="e.g. Senior Backend Engineer" />
+            </div>
+            <div class="field">
+              <label for="jobCompany">Company</label>
+              <input type="text" id="jobCompany" placeholder="e.g. Acme Corp" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="jobDescription">Description <span class="muted">(paste the full posting)</span></label>
+            <textarea id="jobDescription" rows="7"
+              placeholder="Paste the job description here. Skills, minimum experience and education requirements are detected automatically."></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="requiredSkills">Required skills</label>
+              <input type="text" id="requiredSkills" placeholder="Python, Docker, PostgreSQL" />
+              <span class="hint">Comma separated</span>
+            </div>
+            <div class="field">
+              <label for="preferredSkills">Preferred skills <span class="muted">(optional)</span></label>
+              <input type="text" id="preferredSkills" placeholder="Kubernetes, Terraform" />
+              <span class="hint">Weighted at half value</span>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="minExperience">Min. experience (years)</label>
+              <input type="number" id="minExperience" min="0" max="60" step="0.5" placeholder="3" />
+            </div>
+            <div class="field">
+              <label for="requiredEducation">Required education</label>
+              <select id="requiredEducation">
+                <option value="">Not specified</option>
+                <option value="high school">High School</option>
+                <option value="associate">Associate</option>
+                <option value="bachelor">Bachelor's</option>
+                <option value="master">Master's</option>
+                <option value="phd">Doctorate</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="analyzeBtn" class="btn btn-primary btn-block" disabled>
+            <span class="btn-label">Analyze Resume</span>
+          </button>
+
+          <label class="checkbox">
+            <input type="checkbox" id="persistCheck" checked />
+            <span>Save this analysis to the database</span>
+          </label>
+
+          <button id="loadSampleBtn" class="btn btn-ghost btn-block" style="margin-top:10px">
+            Load a demo resume &amp; job description
+          </button>
+        </div>
+      </div>
+
+      <!-- ---------- Results ---------- -->
+      <div id="results" class="results hidden">
+
+        <!-- Score hero -->
+        <div class="card score-hero">
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 120 120" role="img" aria-label="Compatibility score">
+              <circle class="ring-track" cx="60" cy="60" r="52" />
+              <circle id="scoreRing" class="ring-value" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="score-center">
+              <span id="scoreValue" class="score-number">0</span>
+              <span class="score-unit">/ 100</span>
+            </div>
+          </div>
+
+          <div class="score-detail">
+            <span id="scoreVerdict" class="verdict-badge">&mdash;</span>
+            <h3 id="candidateNameOut" class="candidate-name">&mdash;</h3>
+            <p id="scoreSummary" class="score-summary"></p>
+
+            <div class="chip-row" id="candidateFacts"></div>
+          </div>
+        </div>
+
+        <!-- Component breakdown -->
+        <div class="card">
+          <h3 class="card-title">Score breakdown</h3>
+          <p class="card-subtitle">Each component contributes a weighted share of the final score.</p>
+          <div id="componentBars" class="component-bars"></div>
+        </div>
+
+        <!-- Skills analysis -->
+        <div class="grid-3">
+          <div class="card">
+            <h3 class="card-title"><span class="dot dot-green"></span>Matched <span id="matchedCount" class="count">0</span></h3>
+            <div id="matchedSkills" class="skill-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title"><span class="dot dot-amber"></span>Related / transferable <span id="relatedCount" class="count">0</span></h3>
+            <div id="relatedSkills" class="skill-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title"><span class="dot dot-red"></span>Missing <span id="missingCount" class="count">0</span></h3>
+            <div id="missingSkills" class="skill-list"></div>
+          </div>
+        </div>
+
+        <!-- Preferred skills: informational, weighted at half value -->
+        <div class="card" id="preferredCard" hidden>
+          <h3 class="card-title">
+            <span class="dot dot-purple"></span>
+            Preferred
+            <span id="preferredCount" class="count">0</span>
+          </h3>
+          <p class="card-subtitle">
+            Nice-to-have skills. These contribute at half weight and never block a match.
+          </p>
+          <div id="preferredSkills" class="skill-list"></div>
+        </div>
+
+        <!-- Evidence + recommendations -->
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">Why this score</h3>
+            <div id="strengthList" class="insight-list"></div>
+            <h4 class="sub-heading">Gaps</h4>
+            <div id="gapList" class="insight-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Recommended next steps</h3>
+            <div id="recommendationList" class="insight-list"></div>
+
+            <h4 class="sub-heading">Semantic evidence</h4>
+            <p class="hint" id="semanticHint"></p>
+            <div id="semanticMatches" class="evidence-list"></div>
+          </div>
+        </div>
+
+        <!-- Requirement table -->
+        <div class="card">
+          <h3 class="card-title">Requirement detail</h3>
+          <p class="card-subtitle">Every requirement, how it was satisfied, and the evidence found.</p>
+          <div class="table-scroll">
+            <table class="data-table" id="requirementTable">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Evidence from resume</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch upload -->
+      <div class="card">
+        <h2 class="card-title"><span class="step">3</span> Bulk Screening</h2>
+        <p class="card-subtitle">
+          Score many resumes against one job and get a ranked leaderboard.
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="batchInput">Select multiple resumes</label>
+            <input type="file" id="batchInput" accept=".pdf,.docx,.txt" multiple />
+            <span id="batchFileCount" class="hint">No files selected</span>
+          </div>
+
+          <div class="field">
+            <label for="batchJobSelect">Target job</label>
+            <select id="batchJobSelect">
+              <option value="">Use the job description from above</option>
+            </select>
+            <span class="hint">Saved jobs appear here. Otherwise the fields in step 2 are used.</span>
+          </div>
+        </div>
+
+        <button id="batchBtn" class="btn btn-primary" disabled>Rank Candidates</button>
+      </div>
+
+    </section>
+
+    <!-- ================================================================
+         TAB 2 - AI INSIGHTS
+         Skill gaps, resume improvement, interview guide, job recommendations
+         ================================================================ -->
+    <section id="tab-insights" class="tab-panel" role="tabpanel">
+
+      <div class="card">
+        <h2 class="card-title">AI Insights</h2>
+        <p class="card-subtitle">
+          Advanced analysis built on the same explainable engine. Every suggestion
+          is grounded in your actual resume text &mdash; no black-box advice.
+        </p>
+
+        <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto">
+          <div class="field">
+            <label for="insightResumeSelect">Resume</label>
+            <select id="insightResumeSelect">
+              <option value="">Select a stored resume&hellip;</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="insightJobSelect">Target job</label>
+            <select id="insightJobSelect">
+              <option value="">Use the job from the Analyze tab</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button id="insightRefreshBtn" class="btn btn-ghost">Reload</button>
+          </div>
+        </div>
+
+        <p class="hint">
+          Analyse a resume on the first tab to make it available here, or upload one now.
+        </p>
+        <div class="field" style="max-width:520px">
+          <label for="insightUpload">Upload a resume for analysis</label>
+          <input type="file" id="insightUpload" accept=".pdf,.docx,.txt" />
+        </div>
+        <span id="insightUploadStatus" class="hint"></span>
+      </div>
+
+      <!-- 1. Skill gap analysis -->
+      <div class="card">
+        <div class="card-head-row">
+          <h3 class="card-title">
+            <span class="dot dot-red"></span> Skill gap analysis
+          </h3>
+          <button id="gapBtn" class="btn btn-primary">Analyse gaps</button>
+        </div>
+        <p class="card-subtitle">
+          What is missing for this role, how much each gap costs, and what to do next.
+        </p>
+        <div id="gapResult" class="insight-empty">Not analysed yet.</div>
+      </div>
+
+      <!-- 2. Resume improvement -->
+      <div class="card">
+        <div class="card-head-row">
+          <h3 class="card-title">
+            <span class="dot dot-amber"></span> Resume improvement assistant
+          </h3>
+          <button id="improveBtn" class="btn btn-primary">Review resume</button>
+        </div>
+        <p class="card-subtitle">
+          Prioritised suggestions with before/after rewrites taken from your own text.
+        </p>
+        <div id="improveResult" class="insight-empty">Not reviewed yet.</div>
+      </div>
+
+      <!-- 3. Interview questions -->
+      <div class="card">
+        <div class="card-head-row">
+          <h3 class="card-title">
+            <span class="dot dot-purple"></span> Interview question generator
+          </h3>
+          <button id="interviewBtn" class="btn btn-primary">Generate guide</button>
+        </div>
+        <p class="card-subtitle">
+          Role-specific questions, framed by what this candidate has and has not shown.
+        </p>
+        <div id="interviewResult" class="insight-empty">Not generated yet.</div>
+      </div>
+
+      <!-- 4. Job recommendations -->
+      <div class="card">
+        <div class="card-head-row">
+          <h3 class="card-title">
+            <span class="dot dot-green"></span> Job recommendations
+          </h3>
+          <button id="recommendBtn" class="btn btn-primary">Recommend jobs</button>
+        </div>
+        <p class="card-subtitle">
+          Every stored job ranked for this candidate, with the reasoning for each.
+        </p>
+        <div id="recommendResult" class="insight-empty">Not generated yet.</div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================
+         TAB 3 - CANDIDATE DASHBOARD
+         ================================================================ -->
+    <section id="tab-candidates" class="tab-panel" role="tabpanel">
+
+      <!-- Semantic search across the candidate pool -->
+      <div class="card">
+        <h2 class="card-title">Semantic candidate search</h2>
+        <p class="card-subtitle">
+          Describe the person you need in plain language. Results are ranked by meaning,
+          not keyword matching &mdash; so "ran Kubernetes in production" also finds
+          resumes that say "container orchestration at scale".
+        </p>
+
+        <div class="search-bar">
+          <input type="text" id="semanticQuery"
+                 placeholder="e.g. senior backend engineer who has run Kubernetes in production" />
+          <button id="semanticBtn" class="btn btn-primary">Search</button>
+        </div>
+
+        <div id="semanticSuggestions" class="chip-row"></div>
+        <div id="semanticMeta" class="hint"></div>
+        <div id="semanticResult" class="insight-empty">No search run yet.</div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Candidate Dashboard</h2>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="dashJobSelect">Job</label>
+            <select id="dashJobSelect"><option value="">Select a job&hellip;</option></select>
+          </div>
+
+          <div class="field">
+            <label for="filterSkill">Must have skill</label>
+            <input type="text" id="filterSkill" list="skillList" placeholder="e.g. python" />
+            <datalist id="skillList"></datalist>
+          </div>
+
+          <div class="field">
+            <label for="filterMinExp">Min. experience</label>
+            <input type="number" id="filterMinExp" min="0" step="0.5" placeholder="0" />
+          </div>
+
+          <div class="field">
+            <label for="filterMinScore">Min. score</label>
+            <input type="number" id="filterMinScore" min="0" max="100" placeholder="0" />
+          </div>
+
+          <div class="field">
+            <label for="filterStage">Pipeline stage</label>
+            <select id="filterStage">
+              <option value="">All stages</option>
+              <option value="applied">Applied</option>
+              <option value="under_review">Under Review</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div class="filter-actions">
+            <button id="applyFilters" class="btn btn-secondary">Apply</button>
+            <button id="clearFilters" class="btn btn-ghost">Reset</button>
+          </div>
+        </div>
+
+        <div id="dashStats" class="dash-stats"></div>
+        <div id="dashHistogram" class="histogram"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h3 class="card-title">Ranked candidates</h3>
+          <div class="view-toggle">
+            <button class="view-btn active" data-view="table">Table</button>
+            <button class="view-btn" data-view="cards">Cards</button>
+          </div>
+        </div>
+        <div id="dashEmpty" class="empty-state hidden">
+          <p>No candidates match these filters.</p>
+        </div>
+        <div id="dashTableWrap" class="table-scroll">
+          <table class="data-table" id="dashTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Candidate</th>
+                <th>Score</th>
+                <th>Skills</th>
+                <th>Exp.</th>
+                <th>Education</th>
+                <th>Stage</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="dashCards" class="candidate-cards hidden"></div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================
+         TAB 3 - JOBS
+         ================================================================ -->
+    <section id="tab-jobs" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">Saved Jobs</h2>
+        <p class="card-subtitle">Jobs created from the Analyze tab or via the API.</p>
+        <div id="jobList" class="job-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Skill Taxonomy</h2>
+        <p class="card-subtitle">
+          Skills recognised by the parser, grouped by category. Use these names when
+          adding required skills.
+        </p>
+        <div class="field">
+          <input type="text" id="taxonomySearch" placeholder="Filter skills&hellip;" />
+        </div>
+        <div id="taxonomyGroups" class="taxonomy-groups"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 4 - ANALYTICS
+         ================================================================ -->
+    <section id="tab-analytics" class="tab-panel" role="tabpanel">
+      <div class="grid-4" id="analyticsCards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Top skills in the talent pool</h3>
+          <div id="topSkills" class="bar-list"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Pipeline</h3>
+          <div id="pipelineChart" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Engine configuration</h3>
+        <div id="engineInfo" class="info-grid"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= Toast ================= -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= Detail modal ================= -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle" class="modal-title">&mdash;</h2>
+        <button class="btn-icon" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <div id="modalContent" class="modal-content"></div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Vanilla JS frontend &middot; Python FastAPI backend &middot; spaCy + Sentence Transformers &middot; SQLite</p>
+      <p style="margin-top:6px"><a href="/admin">Administrator dashboard</a></p>
+    </div>
+  </footer>
+
+  <!-- Scripts: order matters, no bundler required -->
+  <script src="/js/api.js"></script>
+  <script src="/js/resumeUpload.js"></script>
+  <script src="/js/jobForm.js"></script>
+  <script src="/js/matching.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/insights.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

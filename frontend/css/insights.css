@@ -1,0 +1,279 @@
+/* ==========================================================================
+   AI Insights tab + semantic search
+   Extends style.css. Loaded by index.html.
+   ========================================================================== */
+
+.insight-empty {
+  padding: 22px 16px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.insight-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.insight-head-body { flex: 1; min-width: 240px; }
+
+.insight-head .metric-value { font-size: 32px; }
+
+/* --- Skill gaps ---------------------------------------------------------- */
+
+.gap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.gap-row {
+  padding: 14px 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+
+.gap-row-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.gap-impact {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border-radius: 100px;
+}
+
+.gap-reason {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 7px;
+}
+
+.gap-action {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 9px;
+}
+
+.gap-resource {
+  text-decoration: none;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.gap-resource:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+/* --- Resume rewrite before/after ---------------------------------------- */
+
+.rewrite {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rewrite-line {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 7px 10px 7px 0;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.rewrite-label {
+  display: inline-block;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.rewrite-before {
+  background: var(--red-dim);
+  border-left: 3px solid var(--red);
+}
+
+.rewrite-before .rewrite-label { background: var(--red); color: #fff; }
+
+.rewrite-after {
+  background: var(--green-dim);
+  border-left: 3px solid var(--green);
+}
+
+.rewrite-after .rewrite-label { background: var(--green); color: #06281c; }
+
+/* --- Interview questions ------------------------------------------------- */
+
+.question-group { margin-bottom: 22px; }
+
+.question {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  margin-bottom: 7px;
+  overflow: hidden;
+}
+
+.question > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.5;
+  transition: background var(--transition);
+}
+
+.question > summary::-webkit-details-marker { display: none; }
+
+.question > summary:hover { background: var(--surface-2); }
+
+.question[open] > summary { border-bottom: 1px solid var(--border); }
+
+.question-num {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.question-text { flex: 1; }
+
+.question-body { padding: 13px 14px 15px; }
+
+.question-why {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.question-follow {
+  font-size: 12px;
+  margin: 11px 0 5px;
+  color: var(--text-dim);
+}
+
+.follow-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* --- Job recommendations ------------------------------------------------- */
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.rec-row {
+  padding: 16px 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.rec-blocked { opacity: 0.78; border-style: dashed; }
+
+.rec-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.rec-title { flex: 1; min-width: 200px; font-size: 14.5px; }
+
+.rec-score {
+  font-size: 21px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.2;
+}
+
+.rec-score .muted {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.reason-list {
+  margin: 0;
+  padding-left: 19px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* --- Semantic search ----------------------------------------------------- */
+
+.search-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.search-bar input[type="text"] { flex: 1; min-width: 260px; }
+
+.suggestion-chip {
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.suggestion-chip:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .insight-head { flex-direction: column; gap: 12px; }
+  .gap-impact { margin-left: 0; }
+  .rec-score { text-align: left; }
+}
