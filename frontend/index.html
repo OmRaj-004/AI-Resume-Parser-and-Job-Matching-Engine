@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Resume Parser &amp; Job Matching Engine</title>
   <meta name="description" content="Explainable AI resume screening and job matching." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/insights.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128196;</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f172a'/><text x='16' y='21' font-family='system-ui,sans-serif' font-size='13' font-weight='700' fill='%23ffffff' text-anchor='middle'>RM</text></svg>" />
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
 
   <!-- ================= Header ================= -->
   <header class="app-header">
@@ -31,7 +31,7 @@
   </header>
 
   <!-- ================= Tabs ================= -->
-  <nav class="tabs container" role="tablist">
+  <nav class="tabs container" role="tablist" aria-label="Primary sections">
     <button class="tab active" data-tab="analyze" role="tab" aria-selected="true">Analyze Resume</button>
     <button class="tab" data-tab="insights" role="tab" aria-selected="false">AI Insights</button>
     <button class="tab" data-tab="candidates" role="tab" aria-selected="false">Candidate Dashboard</button>
@@ -39,7 +39,7 @@
     <button class="tab" data-tab="analytics" role="tab" aria-selected="false">Analytics</button>
   </nav>
 
-  <main class="container main-content">
+  <main id="mainContent" class="container main-content">
 
     <!-- ================================================================
          TAB 1 - ANALYZE
@@ -57,7 +57,14 @@
           <div id="dropzone" class="dropzone" tabindex="0" role="button"
                aria-label="Choose a resume file or drag it here">
             <div class="dropzone-inner">
-              <span class="dropzone-icon" aria-hidden="true">&#128196;</span>
+              <span class="dropzone-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="12" y1="18" x2="12" y2="12"/>
+                  <polyline points="9 15 12 12 15 15"/>
+                </svg>
+              </span>
               <p class="dropzone-title">Drop a resume here</p>
               <p class="dropzone-hint">or <span class="link">browse files</span></p>
               <p class="dropzone-formats">PDF &middot; DOCX &middot; TXT &mdash; max 10&nbsp;MB</p>
@@ -139,10 +146,10 @@
 
           <label class="checkbox">
             <input type="checkbox" id="persistCheck" checked />
-            <span>Save this analysis to the database</span>
+            <span>Save this analysis to the local database (uncheck to score without storing)</span>
           </label>
 
-          <button id="loadSampleBtn" class="btn btn-ghost btn-block" style="margin-top:10px">
+          <button id="loadSampleBtn" class="btn btn-ghost btn-block mt-md">
             Load a demo resume &amp; job description
           </button>
         </div>
@@ -170,6 +177,12 @@
             <p id="scoreSummary" class="score-summary"></p>
 
             <div class="chip-row" id="candidateFacts"></div>
+            <p class="decision-notice">
+              Decision-support indicator only: scores reflect weighted skill, experience,
+              education, certification, and text similarity against this posting—not an
+              overall measure of a candidate&rsquo;s professional worth. Verify highlighted
+              resume evidence directly.
+            </p>
           </div>
         </div>
 
@@ -292,7 +305,7 @@
           is grounded in your actual resume text &mdash; no black-box advice.
         </p>
 
-        <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto">
+        <div class="filter-bar filter-bar-insights">
           <div class="field">
             <label for="insightResumeSelect">Resume</label>
             <select id="insightResumeSelect">
@@ -313,7 +326,7 @@
         <p class="hint">
           Analyse a resume on the first tab to make it available here, or upload one now.
         </p>
-        <div class="field" style="max-width:520px">
+        <div class="field max-w-md">
           <label for="insightUpload">Upload a resume for analysis</label>
           <input type="file" id="insightUpload" accept=".pdf,.docx,.txt" />
         </div>
@@ -394,6 +407,7 @@
 
         <div class="search-bar">
           <input type="text" id="semanticQuery"
+                 aria-label="Describe the candidate you are looking for"
                  placeholder="e.g. senior backend engineer who has run Kubernetes in production" />
           <button id="semanticBtn" class="btn btn-primary">Search</button>
         </div>
@@ -484,7 +498,7 @@
     </section>
 
     <!-- ================================================================
-         TAB 3 - JOBS
+         TAB 4 - JOBS
          ================================================================ -->
     <section id="tab-jobs" class="tab-panel" role="tabpanel">
       <div class="card">
@@ -500,14 +514,14 @@
           adding required skills.
         </p>
         <div class="field">
-          <input type="text" id="taxonomySearch" placeholder="Filter skills&hellip;" />
+          <input type="text" id="taxonomySearch" aria-label="Filter recognised skills" placeholder="Filter skills&hellip;" />
         </div>
         <div id="taxonomyGroups" class="taxonomy-groups"></div>
       </div>
     </section>
 
     <!-- ================================================================
-         TAB 4 - ANALYTICS
+         TAB 5 - ANALYTICS
          ================================================================ -->
     <section id="tab-analytics" class="tab-panel" role="tabpanel">
       <div class="grid-4" id="analyticsCards"></div>
@@ -549,11 +563,12 @@
   <footer class="app-footer">
     <div class="container">
       <p>Vanilla JS frontend &middot; Python FastAPI backend &middot; spaCy + Sentence Transformers &middot; SQLite</p>
-      <p style="margin-top:6px"><a href="/admin">Administrator dashboard</a></p>
+      <p class="mt-sm"><a href="/admin">Administrator dashboard</a></p>
     </div>
   </footer>
 
   <!-- Scripts: order matters, no bundler required -->
+  <script src="/js/ui.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/resumeUpload.js"></script>
   <script src="/js/jobForm.js"></script>

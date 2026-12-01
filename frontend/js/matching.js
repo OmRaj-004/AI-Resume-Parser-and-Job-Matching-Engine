@@ -13,11 +13,7 @@ const Matching = (() => {
   /* ==================================================================== */
 
   /** Score -> one of three CSS classes. */
-  function scoreClass(score) {
-    if (score >= 70) return 'good';
-    if (score >= 40) return 'mid';
-    return 'poor';
-  }
+  const scoreClass = (score) => UI.scoreClass(score);
 
   /** Verdict label -> CSS class. */
   function verdictClass(verdict) {
@@ -35,14 +31,7 @@ const Matching = (() => {
   }
 
   /** Escape text before inserting into innerHTML. */
-  function esc(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const esc = (value) => UI.esc(value);
 
   const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 
@@ -97,7 +86,7 @@ const Matching = (() => {
       const offset = RING_CIRCUMFERENCE * (1 - clamped / 100);
       ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
       ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
-      ring.style.stroke = 'var(--green)';
+      ring.style.stroke = UI.scoreColor(clamped);
       // Force a reflow so the CSS transition actually runs.
       void ring.getBoundingClientRect();
       ring.style.strokeDashoffset = String(offset);
@@ -141,6 +130,12 @@ const Matching = (() => {
     if (candidate.education) facts.push(['Education', candidate.education]);
     const skillsCount = (candidate.skills || []).length;
     if (skillsCount) facts.push(['Skills detected', String(skillsCount)]);
+    if (Array.isArray(candidate.sections_found) && candidate.sections_found.length) {
+      facts.push(['Sections parsed', candidate.sections_found.join(', ')]);
+    }
+    if (candidate.parser_backend) {
+      facts.push(['Parser', candidate.parser_backend]);
+    }
 
     const chips = document.getElementById('candidateFacts');
     if (chips) {
@@ -162,7 +157,7 @@ const Matching = (() => {
 
     container.innerHTML = components.map((component) => {
       const percentage = Math.round((Number(component.score) || 0) * 100);
-      const tone = scoreClass(percentage / 100);
+      const tone = scoreClass(percentage);
       const color = tone === 'good' ? 'green' : tone === 'mid' ? 'amber' : 'red';
       return `
         <div class="component-bar">
@@ -284,7 +279,7 @@ const Matching = (() => {
       const component = (result.components || []).find((c) => c.name === 'semantic');
       const backend = component?.details?.backend || 'unknown';
       hint.textContent = component
-        ? `Backend: ${backend}. Sentence pairs most similar between resume and job description.`
+        ? `Backend: ${backend}. Measures overall contextual similarity between resume and job text (distinct from exact skill matching).`
         : '';
     }
 
@@ -425,7 +420,7 @@ const Matching = (() => {
           <td><span class="rank-badge ${entry.rank <= 3 ? 'top' : ''}">${entry.rank}</span></td>
           <td><strong>${esc(candidate.name)}</strong></td>
           <td class="score-cell">
-            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score / 100)}" style="width:${score}%"></span></span>
+            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score)}" style="width:${score}%"></span></span>
             ${score.toFixed(1)}
           </td>
           <td>
@@ -440,6 +435,14 @@ const Matching = (() => {
         </tr>`;
     }).join('');
 
+    const errors = payload.errors || [];
+    const errorHtml = errors.length
+      ? `<div class="batch-errors" role="alert">
+           <strong>${errors.length} file${errors.length === 1 ? '' : 's'} could not be parsed:</strong>
+           <ul>${errors.map((e) => `<li>${esc(e.filename || 'File')}: ${esc(e.error || 'Unknown error')}</li>`).join('')}</ul>
+         </div>`
+      : '';
+
     content.innerHTML = `
       <div>
         <p class="card-subtitle">
@@ -448,6 +451,7 @@ const Matching = (() => {
           Scores are saved — open the Candidate Dashboard to filter and track them.
         </p>
       </div>
+      ${errorHtml}
       <div class="histogram">${distHtml}</div>
       <div class="table-scroll">
         <table class="data-table">

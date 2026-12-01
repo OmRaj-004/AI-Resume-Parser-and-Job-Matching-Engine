@@ -130,7 +130,7 @@
   border-left: 3px solid var(--green);
 }
 
-.rewrite-after .rewrite-label { background: var(--green); color: #06281c; }
+.rewrite-after .rewrite-label { background: var(--green); color: #ffffff; }
 
 /* --- Interview questions ------------------------------------------------- */
 

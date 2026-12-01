@@ -12,18 +12,9 @@ const Dashboard = (() => {
     selectedJobId: null,
   };
 
-  const esc = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  const esc = (value) => UI.esc(value);
 
-  function scoreClass(score) {
-    if (score >= 70) return 'good';
-    if (score >= 40) return 'mid';
-    return 'poor';
-  }
+  const scoreClass = (score) => UI.scoreClass(score);
 
   /* ==================================================================== */
   /* Jobs                                                                  */
@@ -116,7 +107,12 @@ const Dashboard = (() => {
     container.querySelectorAll('[data-delete-job]').forEach((button) => {
       button.addEventListener('click', async () => {
         const id = button.dataset.deleteJob;
-        if (!confirm('Delete this job and all of its stored matches?')) return;
+        const ok = await UI.confirmDialog({
+          title: 'Delete job',
+          message: 'Delete this job and all of its stored matches?',
+          confirmLabel: 'Delete job',
+        });
+        if (!ok) return;
         try {
           await API.deleteJob(id);
           API.toast('Job deleted.', 'success');
@@ -264,7 +260,7 @@ const Dashboard = (() => {
             ${candidate.email ? `<div class="evidence-cell">${esc(candidate.email)}</div>` : ''}
           </td>
           <td class="score-cell">
-            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score / 100)}" style="width:${score}%"></span></span>
+            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score)}" style="width:${score}%"></span></span>
             ${score.toFixed(1)}
           </td>
           <td>
@@ -324,7 +320,7 @@ const Dashboard = (() => {
               <span class="rank-badge ${entry.rank <= 3 ? 'top' : ''}">${entry.rank}</span>
               <span class="candidate-card-name">${esc(candidate.name)}</span>
             </div>
-            <span class="candidate-card-score" style="color:var(--${scoreClass(score / 100) === 'good' ? 'green' : scoreClass(score / 100) === 'mid' ? 'amber' : 'red'})">
+            <span class="candidate-card-score" style="color:${UI.scoreColor(score)}">
               ${score.toFixed(0)}
             </span>
           </div>
@@ -383,7 +379,7 @@ const Dashboard = (() => {
               <span class="component-bar-score">${percentage}%</span>
             </div>
             <div class="progress-track">
-              <div class="progress-fill ${scoreClass(percentage / 100)}" style="width:${percentage}%"></div>
+              <div class="progress-fill ${scoreClass(percentage)}" style="width:${percentage}%"></div>
             </div>
             <p class="component-bar-explain">${esc(component.explanation)}</p>
           </div>`;
@@ -394,13 +390,19 @@ const Dashboard = (() => {
           ? items.map((item) => `<span class="skill-tag ${className}">${esc(item)}</span>`).join('')
           : '<p class="empty-inline">None</p>';
 
+      const statusLabels = { exact: 'Matched', related: 'Related', missing: 'Missing' };
       const requirements = result.requirements || [];
       const requirementRows = requirements.length
         ? requirements.map((requirement) => `
             <tr>
               <td><strong>${esc(requirement.display)}</strong></td>
               <td>${esc(requirement.requirement_type)}</td>
-              <td><span class="status-pill status-${esc(requirement.matched_via)}">${esc(requirement.matched_via)}</span></td>
+              <td>
+                <span class="status-pill status-${esc(requirement.matched_via)}">
+                  ${esc(statusLabels[requirement.matched_via] || requirement.matched_via)}
+                  ${requirement.related_skill ? `(${esc(requirement.related_skill)})` : ''}
+                </span>
+              </td>
               <td class="evidence-cell">${esc(requirement.evidence || '—')}</td>
             </tr>`).join('')
         : '<tr><td colspan="4" class="empty-state">No requirements recorded.</td></tr>';
@@ -411,6 +413,11 @@ const Dashboard = (() => {
             <span class="verdict-badge ${Matching.verdictClass(record.verdict)}">${esc(record.verdict)}</span>
             <div class="candidate-name" style="font-size:26px">${Number(record.score).toFixed(1)}<span style="font-size:14px;color:var(--text-dim)"> / 100</span></div>
             <p class="score-summary">${esc(result.summary || '')}</p>
+            <p class="decision-notice">
+              Decision-support indicator only: scores reflect weighted skill, experience,
+              education, certification, and text similarity against this posting—not an
+              overall measure of a candidate&rsquo;s professional worth.
+            </p>
           </div>
           <div class="chip-row">
             ${record.stage ? `<span class="chip"><strong>${esc(record.stage.replace('_', ' '))}</strong> stage</span>` : ''}
@@ -425,6 +432,8 @@ const Dashboard = (() => {
           <h3 class="card-title">Skills</h3>
           <h4 class="sub-heading">Matched</h4>
           <div class="skill-list">${tagList(result.matched_skills, 'skill-matched')}</div>
+          <h4 class="sub-heading">Related / transferable</h4>
+          <div class="skill-list">${tagList(result.related_skills, 'skill-related')}</div>
           <h4 class="sub-heading">Missing</h4>
           <div class="skill-list">${tagList(result.missing_skills, 'skill-missing')}</div>
         </div>
@@ -509,7 +518,12 @@ const Dashboard = (() => {
   /* ==================================================================== */
 
   async function deleteResume(resumeId) {
-    if (!confirm('Delete this resume and all of its stored matches?')) return;
+    const ok = await UI.confirmDialog({
+      title: 'Delete resume',
+      message: 'Delete this resume and all of its stored matches?',
+      confirmLabel: 'Delete resume',
+    });
+    if (!ok) return;
     try {
       await API.deleteResume(resumeId);
       API.toast('Resume deleted.', 'success');

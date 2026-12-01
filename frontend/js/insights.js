@@ -15,9 +15,7 @@
 
   const $ = (sel) => document.querySelector(sel);
 
-  const esc = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = (value) => UI.esc(value);
 
   const SEVERITY_ORDER = { high: 0, medium: 1, low: 2, nice_to_have: 2, critical: 0, important: 1 };
 

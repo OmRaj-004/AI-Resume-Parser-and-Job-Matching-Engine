@@ -8,12 +8,7 @@
 
 const Analytics = (() => {
 
-  const esc = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  const esc = (value) => UI.esc(value);
 
   function barList(rows, max, emptyText) {
     if (!rows || !rows.length) return `<p class="empty-inline">${esc(emptyText)}</p>`;

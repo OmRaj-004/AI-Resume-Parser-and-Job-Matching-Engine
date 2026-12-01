@@ -339,7 +339,7 @@
             ${job.company ? `<div class="evidence-cell">${esc(job.company)}</div>` : ''}
           </td>
           <td class="score-cell">
-            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score / 100)}" style="width:${Math.min(score, 100)}%"></span></span>
+            <span class="mini-bar"><span class="mini-bar-fill ${scoreClass(score)}" style="width:${Math.min(score, 100)}%"></span></span>
             <span style="color:${scoreColor(score)}">${score.toFixed(1)}</span>
             <div class="evidence-cell">${esc(entry.verdict)}</div>
           </td>
@@ -400,7 +400,12 @@
       button.addEventListener('click', async () => {
         const id = button.dataset.deleteResume;
         const name = rows.find((r) => String(r.resume_id) === String(id))?.candidate?.name || id;
-        if (!confirm(`Delete ${name}? This also removes all of their stored matches.`)) return;
+        const ok = await UI.confirmDialog({
+          title: 'Delete candidate resume',
+          message: `Delete ${name}? This also removes all of their stored matches.`,
+          confirmLabel: 'Delete resume',
+        });
+        if (!ok) return;
 
         try {
           await adminApi(`/resumes/${id}`, { method: 'DELETE' });
@@ -489,7 +494,7 @@
               <span class="component-bar-score">${pct}%</span>
             </div>
             <div class="progress-track">
-              <div class="progress-fill ${scoreClass(pct / 100)}" style="width:${pct}%"></div>
+              <div class="progress-fill ${scoreClass(pct)}" style="width:${pct}%"></div>
             </div>
             <p class="component-bar-explain">${esc(component.explanation)}</p>
           </div>`;
@@ -499,11 +504,17 @@
         ? items.map((i) => `<span class="skill-tag ${cls}">${esc(i)}</span>`).join('')
         : '<p class="empty-inline">None</p>';
 
+      const statusLabels = { exact: 'Matched', related: 'Related', missing: 'Missing' };
       const requirements = (result.requirements || []).map((req) => `
         <tr>
           <td><strong>${esc(req.display)}</strong></td>
           <td>${esc(req.requirement_type)}</td>
-          <td><span class="status-pill status-${esc(req.matched_via)}">${esc(req.matched_via)}</span></td>
+          <td>
+            <span class="status-pill status-${esc(req.matched_via)}">
+              ${esc(statusLabels[req.matched_via] || req.matched_via)}
+              ${req.related_skill ? `(${esc(req.related_skill)})` : ''}
+            </span>
+          </td>
           <td class="evidence-cell">${esc(req.evidence || '—')}</td>
         </tr>`).join('');
 
@@ -527,6 +538,11 @@
               ${Number(record.score).toFixed(1)}<span style="font-size:14px;color:var(--text-dim)"> / 100</span>
             </div>
             <p class="score-summary">${esc(result.summary || '')}</p>
+            <p class="decision-notice">
+              Decision-support indicator only: scores reflect weighted skill, experience,
+              education, certification, and text similarity against this posting—not an
+              overall measure of a candidate&rsquo;s professional worth.
+            </p>
           </div>
           <div class="chip-row">
             <span class="chip"><strong>${esc(record.stage || '')}</strong> stage</span>
@@ -542,6 +558,8 @@
           <h3 class="card-title">Skills</h3>
           <h4 class="sub-heading">Matched</h4>
           <div class="skill-list">${tags(result.matched_skills, 'skill-matched')}</div>
+          <h4 class="sub-heading">Related / transferable</h4>
+          <div class="skill-list">${tags(result.related_skills, 'skill-related')}</div>
           <h4 class="sub-heading">Missing</h4>
           <div class="skill-list">${tags(result.missing_skills, 'skill-missing')}</div>
         </div>
