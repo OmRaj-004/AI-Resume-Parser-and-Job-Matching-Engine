@@ -393,12 +393,7 @@ const Matching = (() => {
       return;
     }
 
-    const modal = document.getElementById('modal');
-    const content = document.getElementById('modalContent');
-    const title = document.getElementById('modalTitle');
-    if (!modal || !content) return;
-
-    title.textContent = `Ranked candidates — ${payload.job?.title || 'Job'}`;
+    const modalTitle = `Ranked candidates — ${payload.job?.title || 'Job'}`;
 
     const distribution = payload.score_distribution || {};
     const distHtml = Object.entries(distribution).map(([range, count]) => {
@@ -443,7 +438,7 @@ const Matching = (() => {
          </div>`
       : '';
 
-    content.innerHTML = `
+    UI.openModal(modalTitle, `
       <div>
         <p class="card-subtitle">
           ${ranked.length} candidate${ranked.length === 1 ? '' : 's'} scored against
@@ -460,9 +455,7 @@ const Matching = (() => {
           </thead>
           <tbody>${rows}</tbody>
         </table>
-      </div>`;
-
-    modal.classList.remove('hidden');
+      </div>`);
 
     API.toast(`Ranked ${ranked.length} candidate${ranked.length === 1 ? '' : 's'}.`, 'success');
   }
@@ -491,15 +484,24 @@ const Matching = (() => {
     }
     formData.append('persist', document.getElementById('persistCheck')?.checked ? 'true' : 'false');
 
+    const statusEl = document.getElementById('batchStatus');
+    if (statusEl) {
+      statusEl.textContent = `Scoring ${files.length} resume${files.length === 1 ? '' : 's'} locally…`;
+    }
+
     await API.withLoading(button, 'Ranking', async () => {
       try {
         const payload = await API.matchBatch(formData);
         renderBatch(payload);
         window.Dashboard?.loadJobs();
         window.Analytics?.load();
+        if (statusEl) {
+          statusEl.textContent = `Completed: ${(payload.ranked || []).length} scored.`;
+        }
       } catch (error) {
         console.error('Batch ranking failed:', error);
         API.toast(error.message, 'error', 8000);
+        if (statusEl) statusEl.textContent = '';
       }
     });
   }
@@ -565,7 +567,17 @@ const Matching = (() => {
   /* Init                                                                   */
   /* ==================================================================== */
 
+  function setAnalyzeMode(mode) {
+    const isBatch = mode === 'batch';
+    document.getElementById('singleModePane')?.classList.toggle('hidden', isBatch);
+    document.getElementById('batchModePane')?.classList.toggle('hidden', !isBatch);
+    document.getElementById('modeSingleBtn')?.classList.toggle('active', !isBatch);
+    document.getElementById('modeBatchBtn')?.classList.toggle('active', isBatch);
+  }
+
   function init() {
+    document.getElementById('modeSingleBtn')?.addEventListener('click', () => setAnalyzeMode('single'));
+    document.getElementById('modeBatchBtn')?.addEventListener('click', () => setAnalyzeMode('batch'));
     document.getElementById('analyzeBtn')?.addEventListener('click', analyze);
     document.getElementById('batchBtn')?.addEventListener('click', runBatch);
     document.getElementById('loadSampleBtn')?.addEventListener('click', loadSample);

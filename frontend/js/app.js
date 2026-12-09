@@ -68,6 +68,18 @@
 
     // Load the existing job list so the dashboard has something to show.
     Dashboard.loadJobs();
+
+    // Restore tab from URL hash if present (e.g. #candidates, #insights).
+    const validTabs = new Set(['analyze', 'insights', 'candidates', 'jobs', 'analytics']);
+    const initialHash = window.location.hash.replace(/^#/, '');
+    if (validTabs.has(initialHash) && initialHash !== 'analyze') {
+      switchTab(initialHash);
+    }
+
+    window.addEventListener('hashchange', () => {
+      const target = window.location.hash.replace(/^#/, '');
+      if (validTabs.has(target)) switchTab(target);
+    });
   }
 
   if (document.readyState === 'loading') {

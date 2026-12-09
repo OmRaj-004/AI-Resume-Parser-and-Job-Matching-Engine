@@ -10,6 +10,8 @@ const Dashboard = (() => {
     view: 'table',
     candidates: [],
     selectedJobId: null,
+    selectedCompare: new Set(),
+    activeBucket: null,
   };
 
   const esc = (value) => UI.esc(value);
@@ -152,8 +154,15 @@ const Dashboard = (() => {
 
     if (!jobId) {
       state.candidates = [];
+      state.selectedCompare.clear();
+      updateCompareBar();
       empty?.classList.remove('hidden');
-      if (empty) empty.innerHTML = '<p>Select a job to view its ranked candidates.</p>';
+      if (empty) {
+        empty.innerHTML = state.jobs.length
+          ? '<p>Select a job to view its ranked candidates.</p>'
+          : '<p>No jobs saved yet. Analyze a resume against a job description first.</p><button type="button" class="btn btn-primary mt-md" data-goto-analyze>Go to Analyze Resume</button>';
+        empty.querySelector('[data-goto-analyze]')?.addEventListener('click', () => switchTab('analyze'));
+      }
       tableWrap?.classList.add('hidden');
       cards?.classList.add('hidden');
       document.getElementById('dashStats').innerHTML = '';
@@ -201,6 +210,41 @@ const Dashboard = (() => {
       `<span class="stat-pill"><strong>${esc(value)}</strong> ${esc(label)}</span>`).join('');
   }
 
+  function parseBucketRange(label) {
+    const nums = String(label || '').match(/\d+/g);
+    if (!nums || nums.length < 2) return null;
+    return [Number(nums[0]), Number(nums[1])];
+  }
+
+  function filteredAndSorted(candidates) {
+    const query = (document.getElementById('dashSearch')?.value || '').trim().toLowerCase();
+    const sortBy = document.getElementById('dashSort')?.value || 'score';
+    const bucket = state.activeBucket ? parseBucketRange(state.activeBucket) : null;
+
+    let list = (candidates || []).filter((entry) => {
+      const c = entry.candidate || {};
+      if (query) {
+        const hay = `${c.name || ''} ${c.email || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      if (bucket) {
+        const s = Number(entry.score) || 0;
+        if (s < bucket[0] || s > bucket[1]) return false;
+      }
+      return true;
+    });
+
+    const stageOrder = { offer: 0, interview: 1, under_review: 2, applied: 3, rejected: 4 };
+    list = [...list].sort((a, b) => {
+      if (sortBy === 'score_asc') return (Number(a.score) || 0) - (Number(b.score) || 0);
+      if (sortBy === 'experience') return (Number(b.candidate?.experience_years) || 0) - (Number(a.candidate?.experience_years) || 0);
+      if (sortBy === 'name') return String(a.candidate?.name || '').localeCompare(String(b.candidate?.name || ''));
+      if (sortBy === 'stage') return (stageOrder[a.stage] ?? 9) - (stageOrder[b.stage] ?? 9);
+      return (Number(b.score) || 0) - (Number(a.score) || 0);
+    });
+    return list;
+  }
+
   function renderHistogram(distribution) {
     const container = document.getElementById('dashHistogram');
     if (!container) return;
@@ -213,15 +257,41 @@ const Dashboard = (() => {
 
     const max = Math.max(...entries.map(([, value]) => value), 1);
     container.innerHTML = entries.map(([range, count]) => `
-      <div class="hist-bar-wrap">
+      <div class="hist-bar-wrap clickable ${state.activeBucket === range ? 'active-bucket' : ''}"
+           data-bucket="${esc(range)}" role="button" tabindex="0"
+           title="Click to filter by ${esc(range)}">
         <span class="hist-value">${esc(count)}</span>
-        <div class="hist-bar" style="height:${Math.max(Math.round((count / max) * 100), 2)}%"></div>
+        <div class="hist-bar" style="height:${count ? Math.max(Math.round((count / max) * 100), 6) : 2}%"></div>
         <span class="hist-label">${esc(range)}</span>
       </div>`).join('');
+
+    container.querySelectorAll('[data-bucket]').forEach((node) => {
+      const toggle = () => {
+        const range = node.dataset.bucket;
+        state.activeBucket = state.activeBucket === range ? null : range;
+        renderHistogram(distribution);
+        renderCandidates();
+      };
+      node.addEventListener('click', toggle);
+      node.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+    });
+  }
+
+  function updateCompareBar() {
+    const bar = document.getElementById('compareBar');
+    const countEl = document.getElementById('compareCount');
+    if (!bar || !countEl) return;
+    const count = state.selectedCompare.size;
+    bar.classList.toggle('hidden', count === 0);
+    countEl.textContent = `${count} selected (max 3)`;
+    const btn = document.getElementById('compareBtn');
+    if (btn) btn.disabled = count < 2;
   }
 
   function renderCandidates() {
-    const ranked = state.candidates;
+    const ranked = filteredAndSorted(state.candidates);
     const empty = document.getElementById('dashEmpty');
     const tableWrap = document.getElementById('dashTableWrap');
     const cards = document.getElementById('dashCards');
@@ -252,8 +322,13 @@ const Dashboard = (() => {
     tbody.innerHTML = ranked.map((entry) => {
       const candidate = entry.candidate || {};
       const score = Number(entry.score) || 0;
+      const checked = state.selectedCompare.has(String(entry.match_id)) ? 'checked' : '';
       return `
         <tr>
+          <td class="col-check">
+            <input type="checkbox" class="compare-check" data-compare-id="${entry.match_id}" ${checked}
+                   aria-label="Select ${esc(candidate.name)} for comparison" />
+          </td>
           <td><span class="rank-badge ${entry.rank <= 3 ? 'top' : ''}">${entry.rank}</span></td>
           <td>
             <strong>${esc(candidate.name)}</strong>
@@ -304,6 +379,24 @@ const Dashboard = (() => {
     tbody.querySelectorAll('[data-detail]').forEach((button) => {
       button.addEventListener('click', () => openMatchDetail(button.dataset.detail));
     });
+
+    // --- Compare checkboxes ---
+    tbody.querySelectorAll('.compare-check').forEach((box) => {
+      box.addEventListener('change', () => {
+        const id = String(box.dataset.compareId);
+        if (box.checked) {
+          if (state.selectedCompare.size >= 3) {
+            box.checked = false;
+            API.toast('Select up to 3 candidates to compare.', 'info');
+            return;
+          }
+          state.selectedCompare.add(id);
+        } else {
+          state.selectedCompare.delete(id);
+        }
+        updateCompareBar();
+      });
+    });
   }
 
   function renderCards(ranked) {
@@ -351,13 +444,10 @@ const Dashboard = (() => {
   /* ==================================================================== */
 
   async function openMatchDetail(matchId) {
-    const modal = document.getElementById('modal');
+    UI.openModal('Match detail', '<p class="empty-inline">Loading…</p>');
     const content = document.getElementById('modalContent');
     const title = document.getElementById('modalTitle');
-    if (!modal || !content) return;
-
-    content.innerHTML = '<p class="empty-inline">Loading…</p>';
-    modal.classList.remove('hidden');
+    if (!content) return;
 
     try {
       const record = await API.getMatch(matchId);
@@ -365,7 +455,7 @@ const Dashboard = (() => {
       const candidate = record.resume || {};
       const job = record.job || {};
 
-      title.textContent = `${candidate.name || 'Candidate'} — ${job.title || 'Match detail'}`;
+      if (title) title.textContent = `${candidate.name || 'Candidate'} — ${job.title || 'Match detail'}`;
 
       const components = result.components || [];
       const componentBars = components.map((component) => {
@@ -448,13 +538,126 @@ const Dashboard = (() => {
           </div>
         </div>`;
 
-      if (record.notes) {
-        content.insertAdjacentHTML('beforeend',
-          `<div><h3 class="card-title">Reviewer notes</h3><p class="score-summary">${esc(record.notes)}</p></div>`);
-      }
+      const stages = ['applied', 'under_review', 'interview', 'offer', 'rejected'];
+      content.insertAdjacentHTML('beforeend', `
+        <form id="modalStageForm" class="modal-notes-form">
+          <h3 class="card-title">Pipeline stage &amp; reviewer notes</h3>
+          <div class="modal-notes-row">
+            <select id="modalStageSelect" aria-label="Pipeline stage" style="width:auto">
+              ${stages.map((s) => `<option value="${s}" ${record.stage === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
+            </select>
+            <button type="submit" class="btn btn-secondary">Save review</button>
+          </div>
+          <textarea id="modalNotesInput" rows="2" aria-label="Reviewer notes" placeholder="Add structured interview or screening notes…">${esc(record.notes || '')}</textarea>
+        </form>`);
+
+      document.getElementById('modalStageForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const stage = document.getElementById('modalStageSelect')?.value;
+        const notes = document.getElementById('modalNotesInput')?.value || '';
+        try {
+          await API.updateStage(matchId, { stage, notes });
+          API.toast('Review saved.', 'success');
+          loadCandidates();
+          window.Analytics?.load();
+        } catch (err) {
+          API.toast(err.message, 'error');
+        }
+      });
     } catch (error) {
       content.innerHTML = `<p class="empty-inline">${esc(error.message)}</p>`;
     }
+  }
+
+  async function openCompareModal() {
+    const ids = Array.from(state.selectedCompare);
+    if (ids.length < 2) {
+      API.toast('Select at least 2 candidates to compare.', 'info');
+      return;
+    }
+    UI.openModal(`Compare ${ids.length} candidates`, '<p class="empty-inline">Loading comparison…</p>');
+    const content = document.getElementById('modalContent');
+    try {
+      const records = await Promise.all(ids.map((id) => API.getMatch(id)));
+      const cols = records.map((r) => {
+        const c = r.resume || {};
+        const res = r.result || {};
+        const compMap = Object.fromEntries((res.components || []).map((cp) => [cp.name, Math.round((cp.score || 0) * 100)]));
+        return {
+          name: c.name || 'Candidate',
+          score: Number(r.score) || 0,
+          verdict: r.verdict || '',
+          stage: (r.stage || 'applied').replace('_', ' '),
+          exp: `${c.experience_years ?? 0} yrs`,
+          edu: c.education || '—',
+          skills: `${(res.matched_skills || []).length} matched / ${(res.missing_skills || []).length} missing`,
+          missing: (res.missing_skills || []).slice(0, 6).join(', ') || 'None',
+          compMap,
+        };
+      });
+
+      const compRows = [
+        ['Overall Score', (c) => `<strong style="color:${UI.scoreColor(c.score)}">${c.score.toFixed(1)}</strong> (${esc(c.verdict)})`],
+        ['Pipeline Stage', (c) => esc(c.stage)],
+        ['Experience', (c) => esc(c.exp)],
+        ['Education', (c) => esc(c.edu)],
+        ['Skills (40%)', (c) => `${c.compMap.skills ?? 0}%`],
+        ['Experience (20%)', (c) => `${c.compMap.experience ?? 0}%`],
+        ['Semantic (20%)', (c) => `${c.compMap.semantic ?? 0}%`],
+        ['Education (10%)', (c) => `${c.compMap.education ?? 0}%`],
+        ['Certifications (10%)', (c) => `${c.compMap.certifications ?? 0}%`],
+        ['Skill Coverage', (c) => esc(c.skills)],
+        ['Top Missing Skills', (c) => esc(c.missing)],
+      ];
+
+      if (content) {
+        content.innerHTML = `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Criterion</th>${cols.map((c) => `<th>${esc(c.name)}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${compRows.map(([label, fn]) => `<tr><td><strong>${label}</strong></td>${cols.map((c) => `<td>${fn(c)}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    } catch (err) {
+      if (content) content.innerHTML = `<p class="empty-inline">${esc(err.message)}</p>`;
+    }
+  }
+
+  function exportCsv() {
+    const rows = filteredAndSorted(state.candidates);
+    if (!rows.length) {
+      API.toast('No candidates to export.', 'info');
+      return;
+    }
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Rank', 'Name', 'Email', 'Score', 'Verdict', 'Experience_Years', 'Education', 'Stage', 'Top_Skills'];
+    const lines = [header.join(',')];
+    rows.forEach((entry) => {
+      const c = entry.candidate || {};
+      lines.push([
+        entry.rank,
+        q(c.name),
+        q(c.email || ''),
+        Number(entry.score || 0).toFixed(1),
+        q(entry.verdict || ''),
+        c.experience_years ?? 0,
+        q(c.education || ''),
+        q(entry.stage || ''),
+        q((c.skills || []).slice(0, 10).join('; ')),
+      ].join(','));
+    });
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `candidates-job-${state.selectedJobId || 'shortlist'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    API.toast(`Exported ${rows.length} candidate${rows.length === 1 ? '' : 's'} to CSV.`, 'success');
   }
 
   /* ==================================================================== */
@@ -539,16 +742,33 @@ const Dashboard = (() => {
   /* ==================================================================== */
 
   function init() {
-    document.getElementById('dashJobSelect')?.addEventListener('change', loadCandidates);
+    document.getElementById('dashJobSelect')?.addEventListener('change', () => {
+      state.activeBucket = null;
+      state.selectedCompare.clear();
+      updateCompareBar();
+      loadCandidates();
+    });
     document.getElementById('applyFilters')?.addEventListener('click', loadCandidates);
+    document.getElementById('dashSearch')?.addEventListener('input', renderCandidates);
+    document.getElementById('dashSort')?.addEventListener('change', renderCandidates);
+    document.getElementById('compareBtn')?.addEventListener('click', openCompareModal);
+    document.getElementById('clearCompareBtn')?.addEventListener('click', () => {
+      state.selectedCompare.clear();
+      updateCompareBar();
+      renderCandidates();
+    });
+    document.getElementById('exportCsvBtn')?.addEventListener('click', exportCsv);
 
     document.getElementById('clearFilters')?.addEventListener('click', () => {
-      ['filterSkill', 'filterMinExp', 'filterMinScore'].forEach((id) => {
+      ['filterSkill', 'filterMinExp', 'filterMinScore', 'dashSearch'].forEach((id) => {
         const node = document.getElementById(id);
         if (node) node.value = '';
       });
       const stage = document.getElementById('filterStage');
       if (stage) stage.value = '';
+      const sort = document.getElementById('dashSort');
+      if (sort) sort.value = 'score';
+      state.activeBucket = null;
       loadCandidates();
     });
 
@@ -572,19 +792,6 @@ const Dashboard = (() => {
 
     document.getElementById('taxonomySearch')?.addEventListener('input', (event) => {
       renderTaxonomy(event.target.value);
-    });
-
-    // Modal close buttons.
-    document.querySelectorAll('[data-close-modal]').forEach((node) => {
-      node.addEventListener('click', () => {
-        document.getElementById('modal')?.classList.add('hidden');
-      });
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        document.getElementById('modal')?.classList.add('hidden');
-      }
     });
   }
 
@@ -617,6 +824,10 @@ function switchTab(name) {
   if (name === 'jobs') window.Dashboard?.loadTaxonomy();
   if (name === 'insights') window.Insights?.refreshSelectors();
   if (name === 'candidates') window.Dashboard?.loadCandidates();
+
+  if (window.location.hash !== `#${name}`) {
+    history.replaceState(null, '', `#${name}`);
+  }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

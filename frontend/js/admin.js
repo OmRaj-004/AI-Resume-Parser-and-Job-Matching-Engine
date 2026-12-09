@@ -215,11 +215,34 @@
             <span>${esc(job.candidates)} candidate${job.candidates === 1 ? '' : 's'}</span>
           </div>
         </div>
-        <div class="score-cell" style="color:${scoreColor(job.average_score)}">
-          ${Number(job.average_score).toFixed(1)}
+        <div class="row-actions">
+          <div class="score-cell" style="color:${scoreColor(job.average_score)}">
+            ${Number(job.average_score).toFixed(1)}
+          </div>
+          <button type="button" class="btn-icon" data-admin-delete-job="${job.id}" title="Delete job">&times;</button>
         </div>
       </div>`).join('')
       : '<div class="empty-state">No jobs have candidates yet.</div>';
+
+    $$('[data-admin-delete-job]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.adminDeleteJob;
+        const job = jobs.find((j) => String(j.id) === String(id));
+        const ok = await UI.confirmDialog({
+          title: 'Delete job',
+          message: `Delete "${job?.title || `Job #${id}`}" and all of its stored matches?`,
+          confirmLabel: 'Delete job',
+        });
+        if (!ok) return;
+        try {
+          await adminApi(`/jobs/${id}`, { method: 'DELETE' });
+          API.toast('Job deleted.', 'success');
+          loadAll();
+        } catch (err) {
+          API.toast(err.message, 'error');
+        }
+      });
+    });
 
     /* --- Recent activity ------------------------------------------------ */
     const recent = data.recent_matches || [];
@@ -468,12 +491,9 @@
   /* ==================================================================== */
 
   async function openDetail(matchId) {
-    const modal = $('#modal');
+    UI.openModal('Candidate detail', '<p class="empty-inline">Loading…</p>');
     const content = $('#modalContent');
     const title = $('#modalTitle');
-
-    content.innerHTML = '<p class="empty-inline">Loading…</p>';
-    modal.classList.remove('hidden');
 
     try {
       const record = await adminApi(`/candidates/${matchId}`);
@@ -481,7 +501,7 @@
       const job = record.job || {};
       const result = record.result || {};
 
-      title.textContent = `${candidate.name || 'Candidate'} — ${job.title || 'Match'}`;
+      if (title) title.textContent = `${candidate.name || 'Candidate'} — ${job.title || 'Match'}`;
 
       const components = (result.components || []).map((component) => {
         const pct = Math.round((Number(component.score) || 0) * 100);
@@ -576,10 +596,33 @@
 
         ${resumeBlock}`;
 
-      if (record.notes) {
-        content.insertAdjacentHTML('beforeend',
-          `<div><h3 class="card-title">Reviewer notes</h3><p class="score-summary">${esc(record.notes)}</p></div>`);
-      }
+      const stages = ['applied', 'under_review', 'interview', 'offer', 'rejected'];
+      content.insertAdjacentHTML('beforeend', `
+        <form id="adminModalStageForm" class="modal-notes-form">
+          <h3 class="card-title">Pipeline stage &amp; reviewer notes</h3>
+          <div class="modal-notes-row">
+            <select id="adminModalStageSelect" aria-label="Pipeline stage" style="width:auto">
+              ${stages.map((s) => `<option value="${s}" ${record.stage === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
+            </select>
+            <button type="submit" class="btn btn-secondary">Save review</button>
+          </div>
+          <textarea id="adminModalNotesInput" rows="2" aria-label="Reviewer notes" placeholder="Add administrative or screening notes…">${esc(record.notes || '')}</textarea>
+        </form>`);
+
+      $('#adminModalStageForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const stage = $('#adminModalStageSelect')?.value;
+        const notes = $('#adminModalNotesInput')?.value || '';
+        try {
+          await adminApi(`/matches/${matchId}/stage`, { method: 'PATCH', json: { stage, notes } });
+          API.toast('Review saved.', 'success');
+          loadCandidates();
+          loadOverview();
+          loadAudit();
+        } catch (err) {
+          API.toast(err.message, 'error');
+        }
+      });
     } catch (err) {
       content.innerHTML = `<p class="empty-inline">${esc(err.message)}</p>`;
     }
@@ -717,14 +760,6 @@
       });
     });
 
-    // Modal dismissal.
-    $$('[data-close-modal]').forEach((node) => {
-      node.addEventListener('click', closeModal);
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeModal();
-    });
-
     // Restore an existing session, otherwise show the login form.
     try {
       const info = await adminApi('/me');
@@ -732,10 +767,6 @@
     } catch {
       showLogin();
     }
-  }
-
-  function closeModal() {
-    $('#modal').classList.add('hidden');
   }
 
   function debounce(fn, wait) {

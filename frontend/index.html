@@ -46,7 +46,13 @@
          ================================================================ -->
     <section id="tab-analyze" class="tab-panel active" role="tabpanel">
 
-      <div class="grid-2">
+      <div class="mode-switch" role="group" aria-label="Screening mode">
+        <button type="button" id="modeSingleBtn" class="mode-btn active" data-mode="single">Single Resume</button>
+        <button type="button" id="modeBatchBtn" class="mode-btn" data-mode="batch">Bulk Screening (up to 50)</button>
+      </div>
+
+      <div id="singleModePane">
+        <div class="grid-2">
 
         <!-- ---------- Resume upload ---------- -->
         <div class="card">
@@ -263,12 +269,13 @@
           </div>
         </div>
       </div>
+      </div>
 
       <!-- Batch upload -->
-      <div class="card">
+      <div id="batchModePane" class="card hidden">
         <h2 class="card-title"><span class="step">3</span> Bulk Screening</h2>
         <p class="card-subtitle">
-          Score many resumes against one job and get a ranked leaderboard.
+          Score up to 50 resumes against one job and get a ranked leaderboard.
         </p>
 
         <div class="grid-2">
@@ -283,11 +290,14 @@
             <select id="batchJobSelect">
               <option value="">Use the job description from above</option>
             </select>
-            <span class="hint">Saved jobs appear here. Otherwise the fields in step 2 are used.</span>
+            <span class="hint">Saved jobs appear here. Otherwise the fields in Single Resume mode are used.</span>
           </div>
         </div>
 
-        <button id="batchBtn" class="btn btn-primary" disabled>Rank Candidates</button>
+        <div class="batch-actions">
+          <button id="batchBtn" class="btn btn-primary" disabled>Rank Candidates</button>
+          <span id="batchStatus" class="hint" aria-live="polite"></span>
+        </div>
       </div>
 
     </section>
@@ -326,11 +336,18 @@
         <p class="hint">
           Analyse a resume on the first tab to make it available here, or upload one now.
         </p>
-        <div class="field max-w-md">
-          <label for="insightUpload">Upload a resume for analysis</label>
-          <input type="file" id="insightUpload" accept=".pdf,.docx,.txt" />
+        <div class="insights-toolbar">
+          <div class="field max-w-md">
+            <label for="insightUpload">Upload a resume for analysis</label>
+            <input type="file" id="insightUpload" accept=".pdf,.docx,.txt" />
+            <span id="insightUploadStatus" class="hint"></span>
+          </div>
+          <button id="runAllInsightsBtn" class="btn btn-primary" disabled>Run All Insights</button>
         </div>
-        <span id="insightUploadStatus" class="hint"></span>
+
+        <div id="insightsPrereqBanner" class="insights-prereq" role="status">
+          Select a stored resume or upload one above to enable AI Insights.
+        </div>
       </div>
 
       <!-- 1. Skill gap analysis -->
@@ -339,7 +356,7 @@
           <h3 class="card-title">
             <span class="dot dot-red"></span> Skill gap analysis
           </h3>
-          <button id="gapBtn" class="btn btn-primary">Analyse gaps</button>
+          <button id="gapBtn" class="btn btn-secondary">Analyse gaps</button>
         </div>
         <p class="card-subtitle">
           What is missing for this role, how much each gap costs, and what to do next.
@@ -353,7 +370,7 @@
           <h3 class="card-title">
             <span class="dot dot-amber"></span> Resume improvement assistant
           </h3>
-          <button id="improveBtn" class="btn btn-primary">Review resume</button>
+          <button id="improveBtn" class="btn btn-secondary">Review resume</button>
         </div>
         <p class="card-subtitle">
           Prioritised suggestions with before/after rewrites taken from your own text.
@@ -367,7 +384,7 @@
           <h3 class="card-title">
             <span class="dot dot-purple"></span> Interview question generator
           </h3>
-          <button id="interviewBtn" class="btn btn-primary">Generate guide</button>
+          <button id="interviewBtn" class="btn btn-secondary">Generate guide</button>
         </div>
         <p class="card-subtitle">
           Role-specific questions, framed by what this candidate has and has not shown.
@@ -381,7 +398,7 @@
           <h3 class="card-title">
             <span class="dot dot-green"></span> Job recommendations
           </h3>
-          <button id="recommendBtn" class="btn btn-primary">Recommend jobs</button>
+          <button id="recommendBtn" class="btn btn-secondary">Recommend jobs</button>
         </div>
         <p class="card-subtitle">
           Every stored job ranked for this candidate, with the reasoning for each.
@@ -396,11 +413,14 @@
          ================================================================ -->
     <section id="tab-candidates" class="tab-panel" role="tabpanel">
 
-      <!-- Semantic search across the candidate pool -->
-      <div class="card">
-        <h2 class="card-title">Semantic candidate search</h2>
-        <p class="card-subtitle">
-          Describe the person you need in plain language. Results are ranked by meaning,
+      <!-- Semantic search across the entire candidate pool -->
+      <details class="card search-disclosure" open>
+        <summary class="search-summary">
+          <span class="card-title">Semantic candidate search</span>
+          <span class="scope-badge">Talent Pool · All Resumes</span>
+        </summary>
+        <p class="card-subtitle mt-md">
+          Describe the person you need in plain language across all stored resumes. Results are ranked by meaning,
           not keyword matching &mdash; so "ran Kubernetes in production" also finds
           resumes that say "container orchestration at scale".
         </p>
@@ -415,15 +435,23 @@
         <div id="semanticSuggestions" class="chip-row"></div>
         <div id="semanticMeta" class="hint"></div>
         <div id="semanticResult" class="insight-empty">No search run yet.</div>
-      </div>
+      </details>
 
       <div class="card">
-        <h2 class="card-title">Candidate Dashboard</h2>
+        <div class="card-head-row">
+          <h2 class="card-title">Candidate Dashboard</h2>
+          <span class="scope-badge">Job-Scoped Shortlist</span>
+        </div>
 
         <div class="filter-bar">
           <div class="field">
             <label for="dashJobSelect">Job</label>
             <select id="dashJobSelect"><option value="">Select a job&hellip;</option></select>
+          </div>
+
+          <div class="field">
+            <label for="dashSearch">Candidate</label>
+            <input type="text" id="dashSearch" placeholder="Name or email" />
           </div>
 
           <div class="field">
@@ -454,6 +482,17 @@
             </select>
           </div>
 
+          <div class="field">
+            <label for="dashSort">Sort by</label>
+            <select id="dashSort">
+              <option value="score">Score (high to low)</option>
+              <option value="score_asc">Score (low to high)</option>
+              <option value="experience">Experience</option>
+              <option value="name">Name (A&ndash;Z)</option>
+              <option value="stage">Stage</option>
+            </select>
+          </div>
+
           <div class="filter-actions">
             <button id="applyFilters" class="btn btn-secondary">Apply</button>
             <button id="clearFilters" class="btn btn-ghost">Reset</button>
@@ -467,9 +506,17 @@
       <div class="card">
         <div class="card-head-row">
           <h3 class="card-title">Ranked candidates</h3>
-          <div class="view-toggle">
-            <button class="view-btn active" data-view="table">Table</button>
-            <button class="view-btn" data-view="cards">Cards</button>
+          <div class="card-head-actions">
+            <div id="compareBar" class="compare-bar hidden">
+              <span id="compareCount" class="hint">0 selected</span>
+              <button type="button" id="compareBtn" class="btn btn-secondary">Compare</button>
+              <button type="button" id="clearCompareBtn" class="btn btn-ghost">Clear</button>
+            </div>
+            <button type="button" id="exportCsvBtn" class="btn btn-ghost">Export CSV</button>
+            <div class="view-toggle">
+              <button class="view-btn active" data-view="table">Table</button>
+              <button class="view-btn" data-view="cards">Cards</button>
+            </div>
           </div>
         </div>
         <div id="dashEmpty" class="empty-state hidden">
@@ -479,6 +526,7 @@
           <table class="data-table" id="dashTable">
             <thead>
               <tr>
+                <th class="col-check"><span class="sr-only">Compare</span></th>
                 <th>Rank</th>
                 <th>Candidate</th>
                 <th>Score</th>

@@ -39,6 +39,35 @@ const UI = (() => {
 
   let lastFocused = null;
 
+  function focusableIn(container) {
+    return Array.from(
+      container.querySelectorAll(
+        'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+  }
+
+  function trapFocus(event) {
+    if (event.key !== 'Tab') return;
+    const modal = document.getElementById('modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const body = modal.querySelector('.modal-body');
+    if (!body) return;
+
+    const nodes = focusableIn(body);
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function openModal(title, htmlContent) {
     const modal = document.getElementById('modal');
     const titleEl = document.getElementById('modalTitle');
@@ -130,6 +159,7 @@ const UI = (() => {
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeModal();
+      trapFocus(event);
     });
   }
 

@@ -1538,6 +1538,153 @@ a:focus-visible {
 }
 .skip-link:focus { left: 12px; }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Mode switch (Single vs Bulk Screening) */
+.mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.mode-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Insights toolbar & prerequisites */
+.insights-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.insights-prereq {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-dim);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+/* Scope badges & collapsible search */
+.scope-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.search-disclosure > summary.search-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.search-disclosure > summary.search-summary::-webkit-details-marker { display: none; }
+
+/* Candidate comparison & header actions */
+.card-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+}
+
+.col-check { width: 34px; text-align: center; }
+
+/* Interactive histogram buckets */
+.hist-bar-wrap.clickable { cursor: pointer; }
+.hist-bar-wrap.clickable:hover .hist-bar { filter: brightness(0.9); }
+.hist-bar-wrap.active-bucket .hist-bar { background: var(--green); }
+.hist-bar-wrap.active-bucket .hist-label { color: var(--green); font-weight: 700; }
+
+/* Inline modal notes/stage editor */
+.modal-notes-form {
+  margin-top: 10px;
+  padding: 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-notes-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Print-friendly scorecard */
+@media print {
+  body { background: #ffffff; color: #000000; }
+  .app-header, .tabs, .mode-switch, .app-footer,
+  .toast-container, .filter-bar, .btn, .view-toggle,
+  #batchModePane, #dropzone, #fileInfo, #loadSampleBtn { display: none !important; }
+  .card { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
+  .main-content { padding: 0; }
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */

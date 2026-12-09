@@ -38,16 +38,34 @@
   }
 
   function setEnabled() {
-    ['#gapBtn', '#improveBtn', '#interviewBtn'].forEach((sel) => {
+    const ready = hasResume();
+    ['#gapBtn', '#improveBtn', '#interviewBtn', '#recommendBtn', '#runAllInsightsBtn'].forEach((sel) => {
       const node = $(sel);
-      if (node) node.disabled = !hasResume();
-      if (node) node.title = hasResume() ? '' : 'Upload or select a resume first';
+      if (node) {
+        node.disabled = !ready;
+        node.title = ready ? '' : 'Upload or select a resume first';
+      }
     });
 
-    const recommend = $('#recommendBtn');
-    if (recommend) {
-      recommend.disabled = !hasResume();
-      recommend.title = hasResume() ? '' : 'Upload or select a resume first';
+    const banner = $('#insightsPrereqBanner');
+    if (banner) banner.classList.toggle('hidden', ready);
+  }
+
+  async function runAllInsights() {
+    if (!hasResume()) return;
+    const btn = $('#runAllInsightsBtn');
+    const tasks = [runRecommendations()];
+    if (hasJob()) {
+      tasks.push(runGapAnalysis(), runImprovements(), runInterviewQuestions());
+    } else {
+      API.toast('Running job recommendations (select a target job for gap, resume review, and interview insights).', 'info');
+    }
+    if (btn) {
+      await API.withLoading(btn, 'Run All Insights', async () => {
+        await Promise.allSettled(tasks);
+      });
+    } else {
+      await Promise.allSettled(tasks);
     }
   }
 
@@ -706,6 +724,7 @@
       setEnabled();
     });
 
+    $('#runAllInsightsBtn')?.addEventListener('click', runAllInsights);
     $('#semanticBtn')?.addEventListener('click', runSemanticSearch);
     $('#semanticQuery')?.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') runSemanticSearch();
