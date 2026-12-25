@@ -79,7 +79,7 @@ const API = (() => {
       response = await fetch(url, config);
     } catch (networkError) {
       throw new ApiError(
-        'Cannot reach the backend. Start it with: python -m uvicorn backend.main:app --port 8000',
+        'Cannot reach the backend. Start it with: python run.py',
         0,
         null
       );

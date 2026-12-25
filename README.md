@@ -159,25 +159,34 @@ python -m spacy download en_core_web_sm
 > ```
 > Check which backend is active at `GET /api/health`.
 
-### 2. Run
+### 2. Local custom domain (`http://ai-resume-parser.jme`)
 
-```bash
-python -m uvicorn backend.main:app --reload --port 8000
+Add this line to `C:\Windows\System32\drivers\etc\hosts` (as Administrator) or `/etc/hosts` (macOS/Linux):
+
+```text
+127.0.0.1 ai-resume-parser.jme
 ```
 
-Or use the helper script:
+### 3. Run
 
 ```bash
 python run.py
 ```
 
-### 3. Open
+Or directly with Uvicorn:
+
+```bash
+python -m uvicorn backend.main:app --reload --port 80
+```
+
+### 4. Open
 
 | | |
 |---|---|
-| **Application UI** | http://localhost:8000 |
-| **Admin dashboard** | http://localhost:8000/admin |
-| **Interactive API docs** | http://localhost:8000/api/docs |
+| **Application UI** | http://ai-resume-parser.jme |
+| **Admin dashboard** | http://ai-resume-parser.jme/admin |
+| **Interactive API docs** | http://ai-resume-parser.jme/api/docs |
+| **Health check** | http://ai-resume-parser.jme/api/health |
 
 ### 4. Try it
 
@@ -203,7 +212,7 @@ platform-engineering CV typically scores 80–90.
 
 ## Admin dashboard
 
-A password-protected dashboard at **http://localhost:8000/admin** that shows
+A password-protected dashboard at **http://ai-resume-parser.jme/admin** that shows
 **every candidate across every job in a single list** — the one view the
 per-job recruiter dashboard cannot give you.
 

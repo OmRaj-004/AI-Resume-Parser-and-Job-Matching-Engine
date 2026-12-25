@@ -102,9 +102,12 @@ ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 # --------------------------------------------------------------------------
 
 API_PREFIX = "/api"
+APP_HOST = os.getenv("ARM_HOST", "127.0.0.1")
+APP_PORT = int(os.getenv("ARM_PORT", "80"))
+APP_PUBLIC_URL = os.getenv("ARM_PUBLIC_URL", "http://ai-resume-parser.jme")
 CORS_ORIGINS = os.getenv(
     "ARM_CORS_ORIGINS",
-    "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500",
+    "http://ai-resume-parser.jme,http://localhost,http://127.0.0.1,http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500",
 ).split(",")
 
 #: Bulk ranking limits.

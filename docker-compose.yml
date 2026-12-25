@@ -3,12 +3,12 @@ services:
     build: .
     container_name: resume-matcher-api
     ports:
-      - "8000:8000"
+      - "80:8000"
     environment:
       # Persist the SQLite database on a named volume.
       ARM_DATA_DIR: /app/backend/data
       ARM_LAZY_LOADING: "1"
-      ARM_CORS_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000"
+      ARM_CORS_ORIGINS: "http://ai-resume-parser.jme,http://localhost,http://127.0.0.1,http://localhost:8000,http://127.0.0.1:8000"
     volumes:
       - resume-data:/app/backend/data
     restart: unless-stopped

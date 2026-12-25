@@ -5,7 +5,7 @@ Endpoints are grouped under ``/api`` and the frontend is served as static files
 from the same process, so ``uvicorn backend.main:app`` is all that is needed to
 run the whole application.
 
-Run with:  python -m uvicorn backend.main:app --reload --port 8000
+Run with:  python -m uvicorn backend.main:app --reload --port 80
 """
 
 from __future__ import annotations
@@ -1155,7 +1155,7 @@ def run() -> None:  # pragma: no cover
     """Convenience entry point: ``python -m backend.main``."""
     import uvicorn
 
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("backend.main:app", host=config.APP_HOST, port=config.APP_PORT, reload=False)
 
 
 if __name__ == "__main__":  # pragma: no cover

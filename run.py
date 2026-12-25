@@ -13,9 +13,11 @@ import sys
 
 
 def main() -> int:
+    from backend import config
+
     parser = argparse.ArgumentParser(description="Run the Resume Parser API.")
-    parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
+    parser.add_argument("--host", default=config.APP_HOST, help=f"Bind address (default: {config.APP_HOST})")
+    parser.add_argument("--port", type=int, default=config.APP_PORT, help=f"Port (default: {config.APP_PORT})")
     parser.add_argument("--reload", action="store_true", help="Enable auto-reload")
     args = parser.parse_args()
 
@@ -30,8 +32,13 @@ def main() -> int:
         )
         return 1
 
-    display_host = "localhost" if args.host in ("127.0.0.1", "0.0.0.0") else args.host
-    base = f"http://{display_host}:{args.port}"
+    if args.host in ("127.0.0.1", "0.0.0.0") and args.port == config.APP_PORT:
+        base = config.APP_PUBLIC_URL.rstrip("/")
+        if args.port != 80 and not base.endswith(f":{args.port}"):
+            base = f"{base}:{args.port}"
+    else:
+        display_host = "ai-resume-parser.jme" if args.host in ("127.0.0.1", "0.0.0.0") else args.host
+        base = f"http://{display_host}" if args.port == 80 else f"http://{display_host}:{args.port}"
 
     print("")
     print("  AI Resume Parser & Job Matching Engine")
