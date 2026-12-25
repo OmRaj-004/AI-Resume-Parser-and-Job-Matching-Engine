@@ -153,7 +153,35 @@ const UI = (() => {
     });
   }
 
+  /* ------------------------------------------------------------------ theme */
+
+  const THEME_KEY = 'arm_theme';
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    const icon = document.getElementById('themeIcon');
+    const label = document.getElementById('themeLabel');
+    if (icon) icon.innerHTML = isDark ? '&#9728;' : '&#9790;';
+    if (label) label.textContent = isDark ? 'Light' : 'Dark';
+  }
+
+  function initTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+    const preferred = saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(preferred);
+
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+    });
+  }
+
   function initModalListeners() {
+    initTheme();
     document.querySelectorAll('[data-close-modal]').forEach((node) => {
       node.addEventListener('click', closeModal);
     });

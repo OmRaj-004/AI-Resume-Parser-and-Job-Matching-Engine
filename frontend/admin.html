@@ -69,6 +69,10 @@
         </div>
 
         <div class="header-status">
+          <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle color theme" title="Switch Light / Dark theme">
+            <span id="themeIcon" aria-hidden="true">&#9790;</span>
+            <span id="themeLabel">Dark</span>
+          </button>
           <span class="admin-chip" title="Signed in administrator">
             Signed in as <strong id="adminWho">—</strong>
           </span>
@@ -237,8 +241,8 @@
     </footer>
   </div>
 
-  <!-- Detail modal -->
-  <div id="modal" class="modal hidden">
+  <!-- Detail drawer -->
+  <div id="modal" class="modal drawer hidden">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">

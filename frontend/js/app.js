@@ -55,7 +55,24 @@
 
   /* ------------------------------------------------------------- init */
 
+  function initSidebar() {
+    const sidebar = document.getElementById('appSidebar');
+    const toggle = document.getElementById('sidebarToggle');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar || !toggle || !backdrop) return;
+
+    const setOpen = (open) => {
+      sidebar.classList.toggle('open', open);
+      backdrop.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+
+    toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop.addEventListener('click', () => setOpen(false));
+  }
+
   function init() {
+    initSidebar();
     initTabs();
     ResumeUpload.init();
     JobForm.init();

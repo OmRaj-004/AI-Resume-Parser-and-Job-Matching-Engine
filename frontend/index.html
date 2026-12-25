@@ -12,34 +12,68 @@
 <body>
   <a href="#mainContent" class="skip-link">Skip to main content</a>
 
-  <!-- ================= Header ================= -->
-  <header class="app-header">
-    <div class="container header-inner">
-      <div class="brand">
+  <div class="app-shell">
+    <!-- ================= Sidebar ================= -->
+    <aside id="appSidebar" class="app-sidebar" aria-label="Application navigation">
+      <div class="sidebar-brand">
         <span class="brand-mark" aria-hidden="true">AI</span>
-        <div>
-          <h1>Resume Parser &amp; Job Matching Engine</h1>
-          <p>Explainable compatibility scoring &middot; local NLP &middot; no cloud APIs</p>
+        <div class="sidebar-brand-text">
+          <h1>Resume Matcher</h1>
+          <p>Local NLP &middot; Explainable AI</p>
         </div>
       </div>
-      <div class="header-status">
-        <a href="/admin" class="btn btn-ghost" title="Administrator dashboard">Admin</a>
-        <span id="healthDot" class="status-dot" title="Backend status"></span>
-        <span id="healthText">Connecting&hellip;</span>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Primary sections">
+        <button class="tab active" data-tab="analyze" role="tab" aria-selected="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Analyze Resume</span>
+        </button>
+        <button class="tab" data-tab="insights" role="tab" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>AI Insights</span>
+        </button>
+        <button class="tab" data-tab="candidates" role="tab" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Candidate Dashboard</span>
+        </button>
+        <button class="tab" data-tab="jobs" role="tab" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Jobs &amp; Taxonomy</span>
+        </button>
+        <button class="tab" data-tab="analytics" role="tab" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/admin" class="sidebar-link" title="Administrator dashboard">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Admin Portal</span>
+        </a>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- ================= Tabs ================= -->
-  <nav class="tabs container" role="tablist" aria-label="Primary sections">
-    <button class="tab active" data-tab="analyze" role="tab" aria-selected="true">Analyze Resume</button>
-    <button class="tab" data-tab="insights" role="tab" aria-selected="false">AI Insights</button>
-    <button class="tab" data-tab="candidates" role="tab" aria-selected="false">Candidate Dashboard</button>
-    <button class="tab" data-tab="jobs" role="tab" aria-selected="false">Jobs</button>
-    <button class="tab" data-tab="analytics" role="tab" aria-selected="false">Analytics</button>
-  </nav>
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
 
-  <main id="mainContent" class="container main-content">
+    <div class="app-workspace">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button type="button" id="sidebarToggle" class="btn btn-ghost sidebar-toggle"
+                  aria-label="Open navigation menu" aria-expanded="false">Menu</button>
+          <span id="topbarTitle" class="topbar-title">Analyze Resume</span>
+        </div>
+        <div class="header-status">
+          <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle color theme" title="Switch Light / Dark theme">
+            <span id="themeIcon" aria-hidden="true">&#9790;</span>
+            <span id="themeLabel">Dark</span>
+          </button>
+          <span id="healthDot" class="status-dot" title="Backend status"></span>
+          <span id="healthText">Connecting&hellip;</span>
+        </div>
+      </header>
+
+      <main id="mainContent" class="container main-content">
 
     <!-- ================================================================
          TAB 1 - ANALYZE
@@ -251,8 +285,18 @@
 
         <!-- Requirement table -->
         <div class="card">
-          <h3 class="card-title">Requirement detail</h3>
-          <p class="card-subtitle">Every requirement, how it was satisfied, and the evidence found.</p>
+          <div class="req-filter-bar">
+            <div>
+              <h3 class="card-title">Requirement detail</h3>
+              <p class="card-subtitle">Every requirement, how it was satisfied, and the evidence found. Click any skill chip above to jump to its row.</p>
+            </div>
+            <div id="reqFilterBar" class="req-filter-group" role="group" aria-label="Filter requirements by status">
+              <button type="button" class="req-filter-btn active" data-req-filter="all">All</button>
+              <button type="button" class="req-filter-btn" data-req-filter="exact">Matched</button>
+              <button type="button" class="req-filter-btn" data-req-filter="related">Related</button>
+              <button type="button" class="req-filter-btn" data-req-filter="missing">Missing</button>
+            </div>
+          </div>
           <div class="table-scroll">
             <table class="data-table" id="requirementTable">
               <thead>
@@ -591,13 +635,22 @@
       </div>
     </section>
 
-  </main>
+      </main>
+
+      <footer class="app-footer">
+        <div class="container">
+          <p>Vanilla JS frontend &middot; Python FastAPI backend &middot; spaCy + Sentence Transformers &middot; PostgreSQL / SQLite</p>
+          <p class="mt-sm"><a href="/admin">Administrator dashboard</a></p>
+        </div>
+      </footer>
+    </div>
+  </div>
 
   <!-- ================= Toast ================= -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- ================= Detail modal ================= -->
-  <div id="modal" class="modal hidden">
+  <!-- ================= Detail drawer ================= -->
+  <div id="modal" class="modal drawer hidden">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
@@ -607,13 +660,6 @@
       <div id="modalContent" class="modal-content"></div>
     </div>
   </div>
-
-  <footer class="app-footer">
-    <div class="container">
-      <p>Vanilla JS frontend &middot; Python FastAPI backend &middot; spaCy + Sentence Transformers &middot; SQLite</p>
-      <p class="mt-sm"><a href="/admin">Administrator dashboard</a></p>
-    </div>
-  </footer>
 
   <!-- Scripts: order matters, no bundler required -->
   <script src="/js/ui.js"></script>

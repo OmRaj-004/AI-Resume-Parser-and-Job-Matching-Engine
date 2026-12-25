@@ -811,14 +811,24 @@ window.Dashboard = Dashboard;
  * into a tab (button, keyboard nav, programmatic call) loads its data.
  */
 function switchTab(name) {
+  let activeLabel = '';
   document.querySelectorAll('.tab').forEach((tab) => {
     const active = tab.dataset.tab === name;
     tab.classList.toggle('active', active);
     tab.setAttribute('aria-selected', String(active));
+    if (active) activeLabel = tab.textContent.trim();
   });
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.classList.toggle('active', panel.id === `tab-${name}`);
   });
+
+  const topbarTitle = document.getElementById('topbarTitle');
+  if (topbarTitle && activeLabel) topbarTitle.textContent = activeLabel;
+
+  // Close mobile sidebar after navigation
+  document.getElementById('appSidebar')?.classList.remove('open');
+  document.getElementById('sidebarBackdrop')?.classList.add('hidden');
+  document.getElementById('sidebarToggle')?.setAttribute('aria-expanded', 'false');
 
   if (name === 'analytics') window.Analytics?.load();
   if (name === 'jobs') window.Dashboard?.loadTaxonomy();

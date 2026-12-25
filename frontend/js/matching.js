@@ -201,8 +201,35 @@ const Matching = (() => {
     }
 
     container.innerHTML = items
-      .map((item) => `<span class="skill-tag ${className}">${esc(item)}</span>`)
+      .map((item) => `<button type="button" class="skill-tag clickable ${className}" data-skill-jump="${esc(item)}" title="Jump to ${esc(item)} evidence">${esc(item)}</button>`)
       .join('');
+
+    container.querySelectorAll('[data-skill-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => jumpToRequirement(btn.dataset.skillJump));
+    });
+  }
+
+  function applyReqFilter(status) {
+    document.querySelectorAll('#reqFilterBar .req-filter-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.reqFilter === status);
+    });
+    document.querySelectorAll('#requirementTable tbody tr[data-status]').forEach((row) => {
+      const show = status === 'all' || row.dataset.status === status;
+      row.classList.toggle('hidden', !show);
+    });
+  }
+
+  function jumpToRequirement(skillLabel) {
+    const needle = String(skillLabel || '').split('(')[0].trim().toLowerCase();
+    applyReqFilter('all');
+    const rows = Array.from(document.querySelectorAll('#requirementTable tbody tr[data-skill-name]'));
+    const match = rows.find((r) => r.dataset.skillName === needle)
+      || rows.find((r) => r.dataset.skillName.includes(needle));
+    if (!match) return;
+    match.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    match.classList.remove('req-row-highlight');
+    void match.offsetWidth;
+    match.classList.add('req-row-highlight');
   }
 
   function renderSkillGroups(result) {
@@ -317,7 +344,7 @@ const Matching = (() => {
     const statusLabels = { exact: 'Matched', related: 'Related', missing: 'Missing' };
 
     body.innerHTML = requirements.map((requirement) => `
-      <tr>
+      <tr data-status="${esc(requirement.matched_via)}" data-skill-name="${esc(String(requirement.display || '').toLowerCase())}">
         <td><strong>${esc(requirement.display)}</strong></td>
         <td>${esc(requirement.category)}</td>
         <td>${esc(requirement.requirement_type)}</td>
@@ -329,6 +356,7 @@ const Matching = (() => {
         </td>
         <td class="evidence-cell">${esc(requirement.evidence || '—')}</td>
       </tr>`).join('');
+    applyReqFilter('all');
   }
 
   /** Render a complete match result into the results panel. */
@@ -578,6 +606,9 @@ const Matching = (() => {
   function init() {
     document.getElementById('modeSingleBtn')?.addEventListener('click', () => setAnalyzeMode('single'));
     document.getElementById('modeBatchBtn')?.addEventListener('click', () => setAnalyzeMode('batch'));
+    document.querySelectorAll('#reqFilterBar .req-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyReqFilter(btn.dataset.reqFilter));
+    });
     document.getElementById('analyzeBtn')?.addEventListener('click', analyze);
     document.getElementById('batchBtn')?.addEventListener('click', runBatch);
     document.getElementById('loadSampleBtn')?.addEventListener('click', loadSample);
