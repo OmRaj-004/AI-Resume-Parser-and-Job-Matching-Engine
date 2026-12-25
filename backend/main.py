@@ -11,11 +11,13 @@ Run with:  python -m uvicorn backend.main:app --reload --port 80
 from __future__ import annotations
 
 import logging
+import threading
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -62,6 +64,36 @@ APP_VERSION = "1.0.0"
 # Application
 # --------------------------------------------------------------------------
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    database.init_db()
+    semantic.warm_up()
+    logger.info("Ready. Docs at /api/docs  |  UI at /  |  Admin at /admin")
+    logger.info("Score weights: %s", config.SCORE_WEIGHTS)
+
+    if config.USING_DEFAULT_ADMIN_PASSWORD:
+        logger.warning("=" * 70)
+        logger.warning(
+            "ADMIN DASHBOARD IS USING THE DEFAULT PASSWORD (%s / Admin@123).",
+            config.ADMIN_ID,
+        )
+        logger.warning(
+            "Set ARM_ADMIN_PASSWORD_HASH (see: python -m backend.auth --generate)"
+        )
+        logger.warning("=" * 70)
+
+    # Drop sessions that can no longer authenticate anyone.
+    try:
+        with database.session_scope() as session:
+            removed = auth.purge_expired_sessions(session)
+        if removed:
+            logger.info("Purged %d expired admin session(s).", removed)
+    except Exception as exc:  # pragma: no cover
+        logger.debug("Session purge skipped: %s", exc)
+
+    yield
+
+
 app = FastAPI(
     title="AI Resume Parser & Job Matching Engine",
     description=(
@@ -73,6 +105,7 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
+    lifespan=_lifespan,
 )
 
 app.add_middleware(
@@ -83,31 +116,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_AUTH_EXEMPT_PATHS = {
+    f"{config.API_PREFIX}/health",
+    f"{config.API_PREFIX}/admin/login",
+    f"{config.API_PREFIX}/docs",
+    f"{config.API_PREFIX}/redoc",
+    f"{config.API_PREFIX}/openapi.json",
+}
 
-@app.on_event("startup")
-def _startup() -> None:
-    database.init_db()
-    semantic.warm_up()
-    logger.info("Ready. Docs at /api/docs  |  UI at /  |  Admin at /admin")
-    logger.info("Score weights: %s", config.SCORE_WEIGHTS)
 
-    if config.USING_DEFAULT_ADMIN_PASSWORD:
-        logger.warning(
-            "=" * 70)
-        logger.warning(
-            "ADMIN DASHBOARD IS USING THE DEFAULT PASSWORD (%s / Admin@123).", config.ADMIN_ID)
-        logger.warning(
-            "Set ARM_ADMIN_PASSWORD_HASH (see: python -m backend.auth --generate)")
-        logger.warning("=" * 70)
+@app.middleware("http")
+async def _enforce_api_auth(request: Request, call_next):
+    """Enforce session auth on /api/* when ARM_REQUIRE_AUTH=1."""
+    path = request.url.path
+    if (
+        config.REQUIRE_AUTH_FOR_API
+        and request.method != "OPTIONS"
+        and path.startswith(f"{config.API_PREFIX}/")
+        and path not in _AUTH_EXEMPT_PATHS
+    ):
+        token = request.cookies.get(config.ADMIN_COOKIE_NAME)
+        if not token:
+            authorization = request.headers.get("authorization") or ""
+            if authorization.lower().startswith("bearer "):
+                token = authorization[7:].strip()
 
-    # Drop sessions that can no longer authenticate anyone.
-    try:
         with database.session_scope() as session:
-            removed = auth.purge_expired_sessions(session)
-        if removed:
-            logger.info("Purged %d expired admin session(s).", removed)
-    except Exception as exc:  # pragma: no cover
-        logger.debug("Session purge skipped: %s", exc)
+            record = auth.resolve_session(session, token)
+        if record is None:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authentication required. Sign in at /api/admin/login."},
+            )
+    return await call_next(request)
 
 
 @app.exception_handler(DocumentParseError)
@@ -137,7 +178,7 @@ def _read_upload(upload: UploadFile, required: bool = True) -> bytes:
             detail=f"Unsupported file type '{extension or 'unknown'}'. Allowed: {allowed}.",
         )
 
-    data = upload.file.read()
+    data = upload.file.read(config.MAX_UPLOAD_BYTES + 1)
     if not data:
         raise HTTPException(status_code=422, detail=f"'{filename}' is empty.")
     if len(data) > config.MAX_UPLOAD_BYTES:
@@ -156,6 +197,19 @@ def _save_upload(data: bytes, filename: str) -> str:
     path = config.UPLOAD_DIR / stored
     path.write_bytes(data)
     return str(path)
+
+
+def remove_upload_file(stored_path: Optional[str]) -> None:
+    """Remove a stored upload file if it resides inside UPLOAD_DIR."""
+    if not stored_path:
+        return
+    try:
+        upload_root = config.UPLOAD_DIR.resolve()
+        target = Path(stored_path).resolve()
+        if target.is_relative_to(upload_root) and target.is_file():
+            target.unlink(missing_ok=True)
+    except OSError as exc:
+        logger.warning("Failed to remove upload file %s: %s", stored_path, exc)
 
 
 def _candidate_payload(parsed: ParsedResume) -> Dict[str, Any]:
@@ -311,9 +365,13 @@ def get_resume(resume_id: int, session=Depends(database.get_session)) -> Dict[st
 @app.delete(f"{config.API_PREFIX}/resumes/{{resume_id}}", tags=["resumes"])
 def delete_resume(resume_id: int, session=Depends(database.get_session)) -> Dict[str, Any]:
     """Delete a resume and its stored matches."""
-    if not database.delete_resume(session, resume_id):
+    record = database.get_resume(session, resume_id)
+    if record is None:
         raise HTTPException(status_code=404, detail=f"Resume {resume_id} not found.")
+    stored_path = record.stored_path
+    database.delete_resume(session, resume_id)
     session.commit()
+    remove_upload_file(stored_path)
     return {"deleted": True, "id": resume_id}
 
 
@@ -778,8 +836,9 @@ async def interview_questions(
 # --------------------------------------------------------------------------
 
 #: Cached corpus so repeated searches do not re-embed every resume.
+_SEARCH_CORPUS_LOCK = threading.Lock()
 _SEARCH_CORPUS: Optional[Any] = None
-_SEARCH_CORPUS_SIZE: int = -1
+_SEARCH_CORPUS_SIGNATURE: Optional[Tuple[int, ...]] = None
 
 
 def _build_search_corpus(session) -> Any:
@@ -787,20 +846,23 @@ def _build_search_corpus(session) -> Any:
     Build (or reuse) a searchable snapshot of the stored resumes.
 
     Rebuilding is cheap relative to embedding, so the cache is invalidated
-    whenever the resume count changes - which keeps results correct after an
-    upload or deletion without a manual refresh.
+    whenever the set of resume IDs changes - which keeps results correct after
+    an upload, deletion, or swap without a manual refresh.
     """
-    global _SEARCH_CORPUS, _SEARCH_CORPUS_SIZE
+    global _SEARCH_CORPUS, _SEARCH_CORPUS_SIGNATURE
 
     records = list(database.list_resumes(session, limit=500))
-    if len(records) == _SEARCH_CORPUS_SIZE and _SEARCH_CORPUS is not None:
-        return _SEARCH_CORPUS
+    signature = tuple(record.id for record in records)
 
-    payloads = [record.to_dict(include_text=True) for record in records]
-    documents = [candidate_search.SearchCorpus.document_for(payload) for payload in payloads]
-    _SEARCH_CORPUS = candidate_search.SearchCorpus(documents, payloads)
-    _SEARCH_CORPUS_SIZE = len(records)
-    return _SEARCH_CORPUS
+    with _SEARCH_CORPUS_LOCK:
+        if signature == _SEARCH_CORPUS_SIGNATURE and _SEARCH_CORPUS is not None:
+            return _SEARCH_CORPUS
+
+        payloads = [record.to_dict(include_text=True) for record in records]
+        documents = [candidate_search.SearchCorpus.document_for(payload) for payload in payloads]
+        _SEARCH_CORPUS = candidate_search.SearchCorpus(documents, payloads)
+        _SEARCH_CORPUS_SIGNATURE = signature
+        return _SEARCH_CORPUS
 
 
 @app.post(f"{config.API_PREFIX}/search/candidates", response_model=schemas.CandidateSearchResponse, tags=["enhancements"])
@@ -1103,6 +1165,15 @@ def update_stage(
 _FRONTEND_DIR = config.PROJECT_ROOT / "frontend"
 _ASSETS_DIR = _FRONTEND_DIR / "assets"
 
+def _safe_static_file(root: Path, rel_path: str, not_found_detail: str = "Not found.") -> FileResponse:
+    """Serve a file only if it resolves inside ``root`` and exists."""
+    root_resolved = root.resolve()
+    target = (root_resolved / rel_path).resolve()
+    if not target.is_relative_to(root_resolved) or not target.is_file():
+        raise HTTPException(status_code=404, detail=not_found_detail)
+    return FileResponse(target)
+
+
 if _FRONTEND_DIR.is_dir():
     if _ASSETS_DIR.is_dir():
         app.mount("/assets", StaticFiles(directory=_ASSETS_DIR), name="assets")
@@ -1121,11 +1192,11 @@ if _FRONTEND_DIR.is_dir():
 
     @app.get("/css/{path:path}", include_in_schema=False)
     def serve_css(path: str) -> FileResponse:
-        return FileResponse(_FRONTEND_DIR / "css" / path)
+        return _safe_static_file(_FRONTEND_DIR / "css", path, "Stylesheet not found.")
 
     @app.get("/js/{path:path}", include_in_schema=False)
     def serve_js(path: str) -> FileResponse:
-        return FileResponse(_FRONTEND_DIR / "js" / path)
+        return _safe_static_file(_FRONTEND_DIR / "js", path, "Script not found.")
 else:  # pragma: no cover
     logger.warning("Frontend directory not found at %s", _FRONTEND_DIR)
 
@@ -1144,11 +1215,7 @@ if _SAMPLES_DIR.is_dir():
 
     @app.get("/samples/{path:path}", include_in_schema=False)
     def serve_sample(path: str) -> FileResponse:
-        target = (_SAMPLES_DIR / path).resolve()
-        # Guard against path traversal.
-        if not str(target).startswith(str(_SAMPLES_DIR.resolve())) or not target.is_file():
-            raise HTTPException(status_code=404, detail="Sample not found.")
-        return FileResponse(target)
+        return _safe_static_file(_SAMPLES_DIR, path, "Sample not found.")
 
 
 def run() -> None:  # pragma: no cover

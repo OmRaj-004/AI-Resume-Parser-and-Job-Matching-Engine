@@ -39,6 +39,12 @@ COPY backend/ ./backend/
 COPY frontend/ ./frontend/
 COPY samples/ ./samples/
 
+RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p /app/backend/data/uploads && \
+    chown -R appuser:appuser /app
+
+USER appuser
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

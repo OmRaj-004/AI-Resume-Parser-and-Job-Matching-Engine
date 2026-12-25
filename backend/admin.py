@@ -32,10 +32,11 @@ router = APIRouter(prefix=f"{config.API_PREFIX}/admin", tags=["admin"])
 
 
 def _client_ip(request: Request) -> str:
-    """Best-effort client address, honouring a reverse proxy header."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Best-effort client address, honouring X-Forwarded-For only when trusted."""
+    if config.TRUST_PROXY_HEADERS:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
     return request.client.host if request.client else ""
 
 
@@ -357,6 +358,7 @@ def admin_delete_resume(
         raise HTTPException(status_code=404, detail=f"Resume {resume_id} not found.")
 
     name = record.name or record.filename
+    stored_path = record.stored_path
     database.delete_resume(session, resume_id)
 
     database.record_audit(
@@ -369,6 +371,10 @@ def admin_delete_resume(
         ip=admin_session["ip"],
     )
     session.commit()
+
+    from .main import remove_upload_file
+
+    remove_upload_file(stored_path)
     return {"deleted": True, "id": resume_id, "name": name}
 
 

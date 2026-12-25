@@ -20,14 +20,16 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     create_engine,
+    event,
     func,
     select,
 )
-from sqlalchemy.orm import Session, declarative_base, relationship, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, joinedload, relationship, sessionmaker
 
 from . import config
 
@@ -56,6 +58,17 @@ engine = create_engine(
     echo=False,
     future=True,
 )
+
+def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=5000")
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+if config.DATABASE_URL.startswith("sqlite"):
+    event.listen(engine, "connect", _set_sqlite_pragmas)
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, future=True)
 
@@ -250,6 +263,9 @@ class Match(Base):
     """A stored compatibility score between one resume and one job."""
 
     __tablename__ = "matches"
+    __table_args__ = (
+        Index("ix_matches_job_score", "job_id", "score"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     resume_id = Column(Integer, ForeignKey("resumes.id", ondelete="CASCADE"), index=True)
@@ -831,6 +847,7 @@ def matches_for_job(session: Session, job_id: int) -> List[Match]:
     """All stored matches for a job, best score first."""
     query = (
         select(Match)
+        .options(joinedload(Match.resume))
         .where(Match.job_id == job_id)
         .order_by(Match.score.desc(), Match.created_at.desc())
     )

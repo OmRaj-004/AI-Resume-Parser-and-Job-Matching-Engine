@@ -31,3 +31,7 @@ venv/
 
 # Node (only if you later add a JS build step)
 node_modules/
+
+# Local analysis / logs
+graphify-out/
+*.log

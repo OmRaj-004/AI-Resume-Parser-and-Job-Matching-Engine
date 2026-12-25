@@ -145,6 +145,9 @@ LOGIN_LOCKOUT_SECONDS = int(os.getenv("ARM_ADMIN_LOCKOUT_SECONDS", "300"))
 #: Set to "1" to also require a session for the public /api endpoints.
 REQUIRE_AUTH_FOR_API = os.getenv("ARM_REQUIRE_AUTH", "0") == "1"
 
+#: Set to "1" only when running behind a trusted reverse proxy that sets X-Forwarded-For.
+TRUST_PROXY_HEADERS = os.getenv("ARM_TRUST_PROXY", "0") == "1"
+
 #: Uses the shipped default password, which is flagged as a warning at startup.
 USING_DEFAULT_ADMIN_PASSWORD = (
     not ADMIN_PASSWORD_HASH and ADMIN_PASSWORD == "Admin@123"

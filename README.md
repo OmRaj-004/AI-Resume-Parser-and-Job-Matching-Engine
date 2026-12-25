@@ -6,7 +6,7 @@ candidate falls in a ranked shortlist.
 
 Built with a **Vanilla JavaScript frontend** (no React, no framework, no build step)
 and a **Python + FastAPI backend** using spaCy and Sentence Transformers. Everything
-runs locally — no API keys, no cloud services.
+runs locally without external API keys or cloud services.
 
 ---
 
@@ -14,6 +14,7 @@ runs locally — no API keys, no cloud services.
 
 - [Features](#features)
 - [Tech stack](#tech-stack)
+- [Architecture](#architecture)
 - [Quick start](#quick-start)
 - [How the score is calculated](#how-the-score-is-calculated)
 - [Project structure](#project-structure)
@@ -121,9 +122,23 @@ what to do next
 | Backend | Python 3.10+ (verified on 3.14), FastAPI, Uvicorn |
 | NLP | spaCy (`en_core_web_sm`), Sentence Transformers (`all-MiniLM-L6-v2`) |
 | Documents | pypdf, pdfminer.six, python-docx |
-| Database | SQLAlchemy 2.x + PostgreSQL / SQLite |
-| Tests | pytest (217 tests) |
+| Database | SQLAlchemy 2.x + PostgreSQL / SQLite (WAL mode) |
+| Tests | pytest (223 tests) |
 | Container | Docker, Docker Compose |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Vanilla JS Frontend (/ and /admin)"] --> API["FastAPI App (backend/main.py)"]
+    API --> Auth["Admin Session & Auth Middleware"]
+    API --> Parsers["Resume & Job Parsers (pypdf, pdfminer, docx, spaCy)"]
+    Parsers --> Engine["Matching & Insights Engines (Taxonomy + Embeddings / TF-IDF)"]
+    Engine --> DB["SQLAlchemy ORM (SQLite WAL / PostgreSQL)"]
+    API --> Uploads["Local Upload Store (UPLOAD_DIR)"]
+```
 
 ---
 
@@ -600,7 +615,7 @@ curl -X POST http://localhost:8000/api/match/batch \
 
 ## Configuration
 
-All settings are environment variables with sensible defaults. You can also place them in a `.env` file in the project root (loaded automatically with `override=False`).
+All settings are environment variables with sensible defaults. Copy `.env.example` to `.env` in the project root to customize them locally (loaded automatically with `override=False`).
 
 | Variable | Default | Description |
 |---|---|---|
@@ -625,6 +640,7 @@ All settings are environment variables with sensible defaults. You can also plac
 | `ARM_ADMIN_MAX_ATTEMPTS` | `5` | Failed logins before lockout |
 | `ARM_ADMIN_LOCKOUT_SECONDS` | `300` | Lockout duration |
 | `ARM_REQUIRE_AUTH` | `0` | Set `1` to also protect the public API |
+| `ARM_TRUST_PROXY` | `0` | Set `1` only behind a trusted reverse proxy setting `X-Forwarded-For` |
 
 ### Changing the score weights
 
@@ -667,7 +683,7 @@ the suite rather than silently producing wrong matches.
 pytest -q
 ```
 
-217 tests covering:
+223 tests covering:
 
 - Skill extraction, including substring false-positive guards (`go` must not match inside `google`)
 - Alias canonicalisation and taxonomy integrity (dangling references, duplicate dict keys)
